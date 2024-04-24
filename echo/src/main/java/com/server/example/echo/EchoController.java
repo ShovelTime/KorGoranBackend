@@ -1,6 +1,5 @@
 package com.server.example.echo;
 
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
