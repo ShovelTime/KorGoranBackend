@@ -14,6 +14,7 @@ public class EchoController {
         return counter + ", " + body;
     }
 
+    // Not idempotent for testing purposes
     @GetMapping("/echo")
     public int get() {
         return counter++;
