@@ -14,5 +14,8 @@ public class EchoController {
         return counter + ", " + body;
     }
 
-
+    @GetMapping("/echo")
+    public int get() {
+        return counter++;
+    }
 }
