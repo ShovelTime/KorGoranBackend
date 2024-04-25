@@ -1,41 +1,75 @@
 package com.camera.manage;
 
 
+import org.springframework.core.io.Resource;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.ui.Model;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
+import java.io.*;
 
 
 @SpringBootApplication
 @Controller
 @RequestMapping("/")
-public class CameraApplication {
+public class CameraApplication extends SpringBootServletInitializer {
 
-    private static MultipartFile img = null;
+    private static File img = null;
     public static void main(String[] args) {
-        System.out.println("Hello world!");
+        SpringApplication.run(CameraApplication.class, args);
     }
 
-    @GetMapping(value = "/image", produces = "image/*")
-    public @ResponseBody byte[] getImage(HttpServletResponse response) throws IOException {
-        if(img == null || img.isEmpty())
+    @GetMapping(value = "/image/stored", produces = "image/*")
+    public  ResponseEntity<Resource> getImage(HttpServletResponse response) throws IOException {
+
+        if(img == null)
         {
             response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             return null;
         }
         else
         {
-            response.setContentType(img.getContentType());
-            return img.getBytes();
+            FileSystemResource file = new FileSystemResource(img);
+		     return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,
+		    "attachment; filename=\"" + file.getFilename() + "\"").body(file);
         }
     }
 
-    @PostMapping(value = "/image", consumes = "image/*")
-    @RequestHeader("Content-Type") String contentType,
-    public @ResponseBody
+    @GetMapping(value="/image")
+    public String displayUploadForm(Model model)
+    {
+
+
+        return "upload";
+    }
+
+    @PostMapping(value = "/image", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
+    public @ResponseBody void postImage(@RequestPart MultipartFile filename) throws IOException//, @RequestHeader("Content-Type") String type)
+    {
+
+        if(img != null)
+        {
+            img.delete();
+            img = null;
+        }
+        File newfile = new File("./" + filename.getOriginalFilename());
+        if(!newfile.exists()) newfile.createNewFile();
+        //filename.transferTo exists, but it doesnt fukken work so we are doing it ourselves instead;
+        FileOutputStream toFile = new FileOutputStream(newfile);
+        toFile.write(filename.getBytes());
+        img = newfile;
+
+    }
 
 }

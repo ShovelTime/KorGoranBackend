@@ -1,5 +1,7 @@
 package com.camera.manage;
 
+import jakarta.el.MethodNotFoundException;
+import jdk.jshell.spi.ExecutionControl;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.awt.*;
@@ -10,39 +12,49 @@ import java.io.InputStream;
 public class WebImage implements MultipartFile {
 
 
+    private String imageType;
+    private byte[] img;
+
+
+    WebImage(String type, byte[] data)
+    {
+        imageType = type;
+        img = data;
+    }
+
     @Override
     public String getName() {
-        return null;
+        return "image";
     }
 
     @Override
     public String getOriginalFilename() {
-        return null;
+        return "img";
     }
 
     @Override
     public String getContentType() {
-        return null;
+        return imageType;
     }
 
     @Override
     public boolean isEmpty() {
-        return false;
+        return img == null;
     }
 
     @Override
     public long getSize() {
-        return 0;
+        return img.length;
     }
 
     @Override
     public byte[] getBytes() throws IOException {
-        return new byte[0];
+        return img.clone();
     }
 
     @Override
     public InputStream getInputStream() throws IOException {
-        return null;
+        throw new MethodNotFoundException();
     }
 
     @Override
