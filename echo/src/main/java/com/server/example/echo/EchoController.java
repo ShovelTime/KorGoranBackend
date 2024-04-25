@@ -2,7 +2,7 @@ package com.server.example.echo;
 
 import org.springframework.web.bind.annotation.*;
 
-@RequestMapping("/echo")
+@RequestMapping("/")
 @RestController
 public class EchoController {
 
