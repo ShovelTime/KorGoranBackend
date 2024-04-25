@@ -72,4 +72,23 @@ public class CameraApplication extends SpringBootServletInitializer {
 
     }
 
+    @PostMapping(value = "/image", consumes = "image/*")
+    public @ResponseBody void postImage(@RequestBody byte[] imgBinary, @RequestParam("Content-Type") String type, @RequestParam("filename") String filename) throws IOException//, @RequestHeader("Content-Type") String type)
+    {
+
+        if(img != null)
+        {
+            img.delete();
+            img = null;
+        }
+        File newfile = new File("./" + filename);
+        if(!newfile.exists()) newfile.createNewFile();
+        //filename.transferTo exists, but it doesnt fukken work so we are doing it ourselves instead;
+        FileOutputStream toFile = new FileOutputStream(newfile);
+        toFile.write(imgBinary);
+        img = newfile;
+
+    }
+
+
 }
