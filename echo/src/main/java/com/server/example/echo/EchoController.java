@@ -8,15 +8,14 @@ public class EchoController {
 
     private int counter = 0;
 
-    @PostMapping("/echo")
+    @PostMapping("/")
     public String post(@RequestBody String body) {
         counter++;
         return counter + ", " + body;
     }
 
-    // Not idempotent for testing purposes
-    @GetMapping("/echo")
+    @GetMapping("/")
     public int get() {
-        return counter++;
+        return counter;
     }
 }

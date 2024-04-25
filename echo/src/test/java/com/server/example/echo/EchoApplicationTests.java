@@ -34,10 +34,9 @@ class EchoApplicationTests {
         assertThat(echoController).isNotNull();
     }
 
-    //THIS TEST IS TECHNICALLY INCORRECT BECAUSE GET IS INCORRECTLY IMPLEMENTED!!!!
     @Test
     void testReturns0OnFirstCall() throws Exception {
-        this.mockMvc.perform(get("/echo")).andDo(print()).andExpect(status().isOk())
+        this.mockMvc.perform(get("/")).andDo(print()).andExpect(status().isOk())
                 .andExpect(content().string(containsString("0")));
     }
 
