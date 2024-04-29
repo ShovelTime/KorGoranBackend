@@ -17,6 +17,7 @@
         <module>echo</module>
         <module>main</module>
         <module>camera</module>
+        <module>screen-queue</module>
     </modules>
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
