@@ -1,4 +1,4 @@
-package com.server.example;
+package se.korgoran.db;
 
 
 import jakarta.persistence.Entity;

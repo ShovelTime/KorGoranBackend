@@ -1,4 +1,4 @@
-package com.server.example;
+package se.korgoran.db;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

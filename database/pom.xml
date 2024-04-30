@@ -10,7 +10,7 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
 
-    <groupId>com.server.example</groupId>
+    <groupId>se.korgoran.db</groupId>
     <artifactId>database</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>war</packaging>
