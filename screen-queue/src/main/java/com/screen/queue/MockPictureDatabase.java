@@ -1,8 +1,12 @@
 package com.screen.queue;
 
 
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 ///Mock interface for the hypothetical Database, just used for developing against something.
 public interface MockPictureDatabase {
@@ -15,9 +19,11 @@ public interface MockPictureDatabase {
     PICTURE: BLOB, contains the picture binary.
      */
 
-    Map<String, List<byte[]>> getImageFromUser(String userID);
-    Map<String, List<byte[]>> getImageForRunner(Integer runnerID);
-    List<byte[]> getImageforRunnerFromUser(String userID, Integer runnerID);
+    Optional<Map<Integer, List<byte[]>>> getImageFromUser(String userID);
+    Optional<Map<String, List<byte[]>>> getImageForRunner(int runnerID);
+    Optional<List<byte[]>> getImageforRunnerFromUser(String userID, int runnerID);
+
+    boolean postToDatabase(String userID, Integer runnerID, MultipartFile image) throws IOException;
 
 
 
