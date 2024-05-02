@@ -91,7 +91,7 @@ public class DatabaseController {
         return CollectionModel.of(runners, linkTo(methodOn(DatabaseController.class).getAllRunners()).withSelfRel());
     }
 
-    @GetMapping(path="runners/{id}")
+    @GetMapping(path="/runners/{id}")
     public EntityModel<Runner> findRunnerByID(@PathVariable Integer id) {
         Runner runner = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
         return runnerModelAssembler.toModel(runner);

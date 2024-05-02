@@ -11,8 +11,7 @@ public class Runner {
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
-    private Integer dbRunnerId;
-
+    private Integer id;
     private Integer runnerPatchNumber;
 
 
@@ -28,11 +27,19 @@ public class Runner {
 
 
     public void setID(Integer id){
-        this.runnerPatchNumber = id;
+        this.id = id;
     }
 
     public Integer getID(){
+        return id;
+    }
+
+    public Integer getRunnerPatchNumber() {
         return runnerPatchNumber;
+    }
+
+    public void setRunnerPatchNumber(Integer runnerPatchNumber) {
+        this.runnerPatchNumber = runnerPatchNumber;
     }
 
     public Set<User> getUsersFollowing() { return usersFollowing; }
