@@ -23,12 +23,9 @@ public class DatabaseController {
         this.assembler = assembler;
     }
 
-    @PostMapping(path="/add")
-    public @ResponseBody ResponseEntity<?> addNewUser(@RequestParam String name) {
-        User u = new User();
-        u.setName(name);
-
-        EntityModel<User> model = assembler.toModel(repo.save(u));
+    @PostMapping(path="/users")
+    public @ResponseBody ResponseEntity<?> addNewUser(@RequestBody User newUser) {
+        EntityModel<User> model = assembler.toModel(repo.save(newUser));
 
         //Returns a model of the created post/object, including HTTP code 201 ("Created")
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
@@ -50,5 +47,28 @@ public class DatabaseController {
         return assembler.toModel(user);
     }
 
+    @DeleteMapping(path = "/users/{id}")
+    public @ResponseBody ResponseEntity<?> deleteUser(@PathVariable Integer id){
+        repo.deleteById(id);
+
+        return ResponseEntity.noContent().build();
+
+    }
+
+    @PutMapping(path = "/users/{id}")
+    public @ResponseBody ResponseEntity<?> updateUser(@RequestBody User updateToUser, @PathVariable Integer id){
+        User u = repo.findById(id)
+                .map(user -> {
+                    user.setName(updateToUser.getName());
+                    return repo.save(user);
+            }).orElseGet(() -> {
+                updateToUser.setID(id);
+                return repo.save(updateToUser);
+            });
+        EntityModel<User> model = assembler.toModel(u);
+
+        return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
+
+    }
 
 }
