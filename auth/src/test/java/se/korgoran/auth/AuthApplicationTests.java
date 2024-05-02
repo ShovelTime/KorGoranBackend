@@ -62,7 +62,6 @@ class AuthApplicationTests {
                 mockMvc.perform(get("/").header("Authentication-Info", "Bearer VALID_TOKEN"))
                 .andDo(print())
                 .andExpect(status().isOk())
-//                .andExpect(content().string(containsString("test@korgoran.se")));
-                        .andExpect(content().string(containsString("")));
+                .andExpect(content().string(("{\"email\":\"test@korgoran.se\"}")));
     }
 }

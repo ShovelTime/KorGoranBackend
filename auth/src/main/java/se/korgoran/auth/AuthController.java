@@ -20,10 +20,10 @@ public class AuthController {
     private static final String audKey = "aud";
 
     @Value("${korgoranClientId}")
-    private String korgoranClientId;// = "283490818005-e8m7fhfb36h2unmd4svqgk7tl0b2668l.apps.googleusercontent.com";
+    private String korgoranClientId;
 
     @Value("${tokenInfoUrl}")
-    private String tokenInfoUrl;// = "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=";
+    private String tokenInfoUrl;
 
 
     public AuthController() {
@@ -46,7 +46,7 @@ public class AuthController {
             return new JSONObject().put("error-description", "No sub id in token").toString();
         }
 
-        return new JSONObject().put("User-email", response.get("email")).toString();
+        return new JSONObject().put("email", response.get("email")).toString();
     }
 
     private JSONObject requestTokenInfo(String authToken) {
