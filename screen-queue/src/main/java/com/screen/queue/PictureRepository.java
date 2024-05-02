@@ -1,6 +1,6 @@
 package com.screen.queue;
 
-import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface PictureRepository extends CrudRepository<DBPicture, Integer> {
+public interface PictureRepository extends JpaRepository<DBPicture, DBPictureIdentifier> {
 }
