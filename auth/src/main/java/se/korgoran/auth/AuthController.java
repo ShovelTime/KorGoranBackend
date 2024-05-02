@@ -1,5 +1,6 @@
 package se.korgoran.auth;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import org.json.JSONObject;
@@ -15,11 +16,14 @@ import java.net.http.HttpResponse;
 
 public class AuthController {
 
-    private static final String korgoranClientId = "283490818005-e8m7fhfb36h2unmd4svqgk7tl0b2668l.apps.googleusercontent.com";
     private static final String subIdKey = "sub";
     private static final String audKey = "aud";
 
-    private static final String tokenInfoUrl = "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=";
+    @Value("${korgoranClientId}")
+    private String korgoranClientId;// = "283490818005-e8m7fhfb36h2unmd4svqgk7tl0b2668l.apps.googleusercontent.com";
+
+    @Value("${tokenInfoUrl}")
+    private String tokenInfoUrl;// = "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=";
 
 
     public AuthController() {
