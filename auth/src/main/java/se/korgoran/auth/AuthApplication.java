@@ -1,4 +1,4 @@
-package com.korgoran.auth;
+package se.korgoran.auth;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
