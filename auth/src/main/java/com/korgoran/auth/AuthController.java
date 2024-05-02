@@ -10,17 +10,20 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-
-
 @RestController
 @RequestMapping("/")
 
 public class AuthController {
 
-    private static final String tokenInfoUrl = "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=";
     private static final String korgoranClientId = "283490818005-e8m7fhfb36h2unmd4svqgk7tl0b2668l.apps.googleusercontent.com";
     private static final String subIdKey = "sub";
     private static final String audKey = "aud";
+
+    private static final String tokenInfoUrl = "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=";
+
+
+    public AuthController() {
+    }
 
     @GetMapping("/")
     public String get(@RequestHeader("Authentication-Info") String authToken) {
@@ -44,7 +47,7 @@ public class AuthController {
 
     private JSONObject requestTokenInfo(String authToken) {
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(tokenInfoUrl +authToken))
+                .uri(URI.create(tokenInfoUrl +authToken.split(" ")[1].strip())) // authToken is in the format "Bearer <token>"
                 .GET()
                 .build();
 
