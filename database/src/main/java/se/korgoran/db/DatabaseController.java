@@ -28,7 +28,7 @@ public class DatabaseController {
         this.runnerModelAssembler = runnerModelAssembler;
     }
 
-    // GETTING A USER ---------------------------------------------------------------------------------------------------
+    // USER ---------------------------------------------------------------------------------------------------
     @PostMapping(path="/users")
     public @ResponseBody ResponseEntity<?> addNewUser(@RequestBody User newUser) {
         EntityModel<User> model = userModelAssembler.toModel(userRepository.save(newUser));
@@ -92,17 +92,47 @@ public class DatabaseController {
     }
 
     @GetMapping(path="/runners/{id}")
-    public EntityModel<Runner> findRunnerByID(@PathVariable Integer id) {
+    public @ResponseBody EntityModel<Runner> findRunnerByID(@PathVariable Integer id) {
         Runner runner = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
         return runnerModelAssembler.toModel(runner);
     }
 
+
     // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
     /*
-    @PostMapping(path="/users/{id}/addRunner/{runnerID}")
-    public @ResponseBody ResponseEntity<?> addRunnerToUser(@PathVariable Integer id, @PathVariable Integer runnerID){
-
+    @PostMapping(path="/users/{id}/followed-runners/")
+    public @ResponseBody ResponseEntity<User> addRunnerToUser(@PathVariable Integer id, @RequestBody Runner runner){
+        Runner r =
     }
+
+    /*
+    @PostMapping("/tutorials/{tutorialId}/tags")
+  public ResponseEntity<Tag> addTag(@PathVariable(value = "tutorialId") Long tutorialId, @RequestBody Tag tagRequest) {
+    Tag tag = tutorialRepository.findById(tutorialId).map(tutorial -> {
+      long tagId = tagRequest.getId();
+
+      // tag is existed
+      if (tagId != 0L) {
+        Tag _tag = tagRepository.findById(tagId)
+            .orElseThrow(() -> new ResourceNotFoundException("Not found Tag with id = " + tagId));
+        tutorial.addTag(_tag);
+        tutorialRepository.save(tutorial);
+        return _tag;
+      }
+
+      // add and create new Tag
+      tutorial.addTag(tagRequest);
+      return tagRepository.save(tagRequest);
+    }).orElseThrow(() -> new ResourceNotFoundException("Not found Tutorial with id = " + tutorialId));
+
+    return new ResponseEntity<>(tag, HttpStatus.CREATED);
+
     */
 
+    /*
+    @GetMapping(path="/users/{id}/followed-runners")
+    public @ResponseBody CollectionModel<EntityModel<Runner>> getFollowedRunners(@PathVariable Integer userID){
+
+    }
+*/
 }
