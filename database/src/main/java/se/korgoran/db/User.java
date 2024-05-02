@@ -3,7 +3,11 @@ package se.korgoran.db;
 
 import jakarta.persistence.*;
 
+
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+
 
 @Entity
 @Table(name = "USER")
@@ -13,6 +17,11 @@ public class User {
     private Integer id;
 
     private String name;
+
+    //FetchType lazy = laddar endast in om get anropas
+    @ManyToMany(fetch = FetchType.LAZY, cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH })
+    @JoinTable(name = "USERS_RUNNER_MAPPING", joinColumns = @JoinColumn(name ="user_id"), inverseJoinColumns = @JoinColumn(name = "runner_id") )
+    private Set<Runner> followedRunners;
 
     //TODO: google subID String
 

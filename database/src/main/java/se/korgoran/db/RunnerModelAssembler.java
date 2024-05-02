@@ -1,0 +1,21 @@
+package se.korgoran.db;
+
+import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.server.RepresentationModelAssembler;
+import org.springframework.stereotype.Component;
+
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
+
+@Component
+public class RunnerModelAssembler implements RepresentationModelAssembler<Runner, EntityModel<Runner>> {
+
+    @Override
+    public EntityModel<Runner> toModel(Runner runner){
+        return EntityModel.of(runner,
+                linkTo(methodOn(DatabaseController.class).findRunnerByID(runner.getID())).withSelfRel(),
+                linkTo(methodOn(DatabaseController.class).getAllRunners()).withRel("runners")
+        );
+    }
+
+}

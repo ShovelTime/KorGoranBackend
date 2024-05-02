@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
+
 import java.util.List;
 
 
@@ -15,17 +16,22 @@ import java.util.List;
 @RequestMapping(path="/db")
 public class DatabaseController {
 
-    private final UserRepository repo;
-    private final UserModelAssembler assembler;
+    private final UserRepository userRepository;
+    private final RunnerRepository runnerRepository;
+    private final UserModelAssembler userModelAssembler;
+    private final RunnerModelAssembler runnerModelAssembler;
 
-    DatabaseController(UserRepository repo, UserModelAssembler assembler){
-        this.repo = repo;
-        this.assembler = assembler;
+    DatabaseController(UserRepository userRepository, RunnerRepository runnerRepository, UserModelAssembler userModelAssembler, RunnerModelAssembler runnerModelAssembler){
+        this.userRepository = userRepository;
+        this.runnerRepository = runnerRepository;
+        this.userModelAssembler = userModelAssembler;
+        this.runnerModelAssembler = runnerModelAssembler;
     }
 
+    // GETTING A USER ---------------------------------------------------------------------------------------------------
     @PostMapping(path="/users")
     public @ResponseBody ResponseEntity<?> addNewUser(@RequestBody User newUser) {
-        EntityModel<User> model = assembler.toModel(repo.save(newUser));
+        EntityModel<User> model = userModelAssembler.toModel(userRepository.save(newUser));
 
         //Returns a model of the created post/object, including HTTP code 201 ("Created")
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
@@ -34,22 +40,22 @@ public class DatabaseController {
     @GetMapping(path="/users")
     public @ResponseBody CollectionModel<EntityModel<User>> getAllUsers(){
 
-        List<EntityModel<User>> users = repo.findAll().stream().map(assembler::toModel).toList();
+        List<EntityModel<User>> users = userRepository.findAll().stream().map(userModelAssembler::toModel).toList();
 
         return CollectionModel.of(users, linkTo(methodOn(DatabaseController.class).getAllUsers()).withSelfRel());
     }
 
     @GetMapping(path="/users/{id}")
     public @ResponseBody EntityModel<User> findUserByID(@PathVariable Integer id) {
-        User user = repo.findById(id).orElseThrow(() -> new IdNotFoundException(id));
+        User user = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
 
         //RESTful linking
-        return assembler.toModel(user);
+        return userModelAssembler.toModel(user);
     }
 
     @DeleteMapping(path = "/users/{id}")
     public @ResponseBody ResponseEntity<?> deleteUser(@PathVariable Integer id){
-        repo.deleteById(id);
+        userRepository.deleteById(id);
 
         return ResponseEntity.noContent().build();
 
@@ -57,18 +63,46 @@ public class DatabaseController {
 
     @PutMapping(path = "/users/{id}")
     public @ResponseBody ResponseEntity<?> updateUser(@RequestBody User updateToUser, @PathVariable Integer id){
-        User u = repo.findById(id)
+        User u = userRepository.findById(id)
                 .map(user -> {
                     user.setName(updateToUser.getName());
-                    return repo.save(user);
+                    return userRepository.save(user);
             }).orElseGet(() -> {
                 updateToUser.setID(id);
-                return repo.save(updateToUser);
+                return userRepository.save(updateToUser);
             });
-        EntityModel<User> model = assembler.toModel(u);
+        EntityModel<User> model = userModelAssembler.toModel(u);
 
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
 
     }
+
+    // RUNNER ---------------------------------------------------------------------------------------------------------
+
+    @PostMapping(path="/runners")
+    public @ResponseBody ResponseEntity<?> addNewRunner(@RequestBody Runner newRunner){
+        EntityModel<Runner> model = runnerModelAssembler.toModel(runnerRepository.save(newRunner));
+        return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
+    }
+
+    @GetMapping(path="/runners")
+    public @ResponseBody CollectionModel<EntityModel<Runner>> getAllRunners() {
+        List<EntityModel<Runner>> runners = runnerRepository.findAll().stream().map(runnerModelAssembler::toModel).toList();
+        return CollectionModel.of(runners, linkTo(methodOn(DatabaseController.class).getAllRunners()).withSelfRel());
+    }
+
+    @GetMapping(path="runners/{id}")
+    public EntityModel<Runner> findRunnerByID(@PathVariable Integer id) {
+        Runner runner = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
+        return runnerModelAssembler.toModel(runner);
+    }
+
+    // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
+    /*
+    @PostMapping(path="/users/{id}/addRunner/{runnerID}")
+    public @ResponseBody ResponseEntity<?> addRunnerToUser(@PathVariable Integer id, @PathVariable Integer runnerID){
+
+    }
+    */
 
 }
