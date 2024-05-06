@@ -1,5 +1,6 @@
 package se.korgoran.db;
 import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
@@ -7,7 +8,9 @@ import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 //https://spring.io/guides/tutorials/rest
@@ -98,11 +101,30 @@ public class DatabaseController {
     }
 
 
+
+
     // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
-    /*
+
     @PostMapping(path="/users/{id}/followed-runners/")
-    public @ResponseBody ResponseEntity<User> addRunnerToUser(@PathVariable Integer id, @RequestBody Runner runner){
-        Runner r =
+    public @ResponseBody ResponseEntity<EntityModel<Runner>> addRunnerToUser(@PathVariable Integer id, @RequestBody Runner runnerToAdd){
+        //TODO: infinite recursion? whaddup
+
+        Runner runnerAdded = userRepository.findById(id).map(user -> {
+            Integer runID = runnerToAdd.getID();
+            //Runner exists
+            if (runID != null){
+                Runner alreadyCreatedRunner = runnerRepository.findById(runID).orElseThrow(() -> new IdNotFoundException(runID));
+                user.addFollowedRunner(alreadyCreatedRunner);
+                userRepository.save(user);
+                return alreadyCreatedRunner;
+            }
+            //Runner do not exist
+            user.addFollowedRunner(runnerToAdd);
+            return runnerRepository.save(runnerToAdd);
+        }).orElseThrow(() -> new IdNotFoundException(id));
+
+        EntityModel<Runner> model = runnerModelAssembler.toModel(runnerAdded);
+        return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
     }
 
     /*
