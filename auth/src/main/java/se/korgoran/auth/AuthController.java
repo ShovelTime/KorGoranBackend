@@ -1,5 +1,13 @@
 package se.korgoran.auth;
 
+
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken.Payload;
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
+
+
+import com.google.api.client.http.javanet.NetHttpTransport;
+import com.google.api.client.json.gson.GsonFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,6 +18,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.GeneralSecurityException;
+import java.util.Collections;
 
 @RestController
 @RequestMapping("/")
@@ -30,44 +40,38 @@ public class AuthController {
     }
 
     @GetMapping("/")
-    public String get(@RequestHeader("Authentication-Info") String authToken) {
-        JSONObject response = requestTokenInfo(authToken);
-        if(response == null){
-            return new JSONObject().put("error-description", "Something went wrong during authentication").toString();
-        }
+    public String get(@RequestHeader("Authentication-Info") String authToken) throws GeneralSecurityException, IOException {
 
-        String aud = getAud(response);
-        if(aud == null || !aud.equals(korgoranClientId)){
-            return new JSONObject().put("error-description", "Token not intended for this service").toString();
+        Payload payload = verifyToken(authToken);
+        if(payload == null){
+            return new JSONObject().put("error-description", "Invalid token").toString();
         }
+        // Print user identifier
+        String userId = payload.getSubject();
+        System.out.println("User ID: " + userId);
 
-        String subId = getSubId(response);
-        if(subId == null){
-            return new JSONObject().put("error-description", "No sub id in token").toString();
-        }
+        // Get profile information from payload
+        String email = payload.getEmail();
+        boolean emailVerified = payload.getEmailVerified();
+        String name = (String) payload.get("name");
+        String pictureUrl = (String) payload.get("picture");
+        String locale = (String) payload.get("locale");
+        String familyName = (String) payload.get("family_name");
+        String givenName = (String) payload.get("given_name");
+        payload.get("");
 
-        return new JSONObject().put("email", response.get("email")).toString();
+        return name;
     }
 
-    private JSONObject requestTokenInfo(String authToken) {
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(tokenInfoUrl +authToken.split(" ")[1].strip())) // authToken is in the format "Bearer <token>"
-                .GET()
+    private Payload  verifyToken(String authToken) throws GeneralSecurityException, IOException {
+        GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
+                .setAudience(Collections.singletonList(korgoranClientId))
                 .build();
-
-        try {
-            HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
-            return new JSONObject(response.body());
-        }catch (IOException | InterruptedException e){
+        GoogleIdToken idToken = verifier.verify(authToken);
+        if (idToken != null) {
+            return idToken.getPayload();
+        } else {
             return null;
         }
-    }
-
-    private String getAud(JSONObject tokenInfoResponse){
-        return tokenInfoResponse.has(audKey) ? tokenInfoResponse.getString(audKey) : null;
-    }
-
-    private String getSubId(JSONObject tokenInfoResponse) {
-        return tokenInfoResponse.has(subIdKey) ? tokenInfoResponse.getString(subIdKey) : null;
     }
 }
