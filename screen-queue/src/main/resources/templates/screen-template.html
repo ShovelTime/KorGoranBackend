@@ -3,8 +3,48 @@
 <head>
     <meta charset="UTF-8">
     <title>Title</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        .imgbox {
+            display: grid;
+            height: 100%;
+        }
+        .center-fit {
+            max-width: 100%;
+            max-height: 100vh;
+            margin: auto;
+        }
+    </style>
 </head>
 <body>
+<script th:inline="javascript">
+    const checkpointID = [[${checkpoint}]];
+    console.log(checkpointID);
+    const regex = new RegExp(/(?:screen)(\/)/g);
+    const urlstr = window.location.href;
+    const res = [...urlstr.matchAll(regex)];
+    if(res.length != 0)
+    {
+        const new_url = urlstr.substring(0, res[res.length - 1].index) + "ws-swapper";
 
+        const socket = new WebSocket(new_url);
+        socket.addEventListener("open", (ev) => {
+            socket.send(checkpointID);
+        })
+        socket.addEventListener("message", (ev) => {
+            const dat = String(ev.data);
+            const image_element = document.getElementById("image");
+            image_element.src = dat;
+        })
+        console.log("Ws conn established");
+
+    }
+</script>
+<div class="imgbox">
+    <img class="center-fit" id="image" src="#" alt="">
+</div>
 </body>
 </html>
