@@ -14,7 +14,8 @@ public class RunnerModelAssembler implements RepresentationModelAssembler<Runner
     public EntityModel<Runner> toModel(Runner runner){
         return EntityModel.of(runner,
                 linkTo(methodOn(DatabaseController.class).findRunnerByID(runner.getID())).withSelfRel(),
-                linkTo(methodOn(DatabaseController.class).getAllRunners()).withRel("runners")
+                linkTo(methodOn(DatabaseController.class).getAllRunners()).withRel("All runners"),
+                linkTo(methodOn(DatabaseController.class).getUsersFollowingRunner(runner.getID())).withRel("Users following")
         );
     }
 

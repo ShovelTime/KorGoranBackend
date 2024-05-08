@@ -17,10 +17,9 @@ public class User {
 
     private String name;
 
-
     @JsonIgnore
     //FetchType lazy = laddar endast in om get anropas
-    @ManyToMany(fetch = FetchType.LAZY, cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH })
+    @ManyToMany(fetch = FetchType.LAZY, cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH})
     @JoinTable(name = "USERS_RUNNER_MAPPING", joinColumns = @JoinColumn(name ="user_id"), inverseJoinColumns = @JoinColumn(name = "runner_id") )
     private Set<Runner> followedRunners = new HashSet<>();
 
@@ -54,6 +53,10 @@ public class User {
     public void addFollowedRunner(Runner toAdd){
         followedRunners.add(toAdd);
         toAdd.getUsersFollowing().add(this);
+    }
+
+    public void removeFollowedRunner(Runner toRemove){
+        followedRunners.removeIf(r -> Objects.equals(r.getID(), toRemove.getID()));
     }
 
     @Override

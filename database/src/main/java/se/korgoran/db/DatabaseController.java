@@ -1,16 +1,13 @@
 package se.korgoran.db;
 import org.springframework.hateoas.IanaLinkRelations;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
-
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+
 
 
 //https://spring.io/guides/tutorials/rest
@@ -58,10 +55,11 @@ public class DatabaseController {
 
     @DeleteMapping(path = "/users/{id}")
     public @ResponseBody ResponseEntity<?> deleteUser(@PathVariable Integer id){
+        User u = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
+        u.setFollowedRunners(null);
+        userRepository.save(u);
         userRepository.deleteById(id);
-
         return ResponseEntity.noContent().build();
-
     }
 
     @PutMapping(path = "/users/{id}")
@@ -100,12 +98,25 @@ public class DatabaseController {
         return runnerModelAssembler.toModel(runner);
     }
 
+    @DeleteMapping(path = "/runners/{id}")
+    public @ResponseBody ResponseEntity<?> deleteRunner(@PathVariable Integer id){
+        Runner r = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
 
+        //Have to remove the runner from the user first to avoid SQL-cascading problems
+        List<User> usersFollowing = userRepository.findByFollowedRunners_RunnerId(r.getID());
+        for(User u : usersFollowing){
+            u.removeFollowedRunner(r);
+        }
+        r.setUsersFollowing(null);
+        runnerRepository.save(r);
+        runnerRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
 
 
     // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
 
-    @PostMapping(path="/users/{id}/followed-runners/")
+    @PostMapping(path="/users/{id}/followed-runners")
     public @ResponseBody ResponseEntity<EntityModel<Runner>> addRunnerToUser(@PathVariable Integer id, @RequestBody Runner runnerToAdd){
         Runner runnerAdded = userRepository.findById(id).map(user -> {
             Integer runID = runnerToAdd.getID();
