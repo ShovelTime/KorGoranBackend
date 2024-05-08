@@ -83,7 +83,7 @@ public class DatabaseController {
     // RUNNER ---------------------------------------------------------------------------------------------------------
 
     @PostMapping(path="/runners")
-    public @ResponseBody ResponseEntity<?> addNewRunner(@RequestBody Runner newRunner){
+    public @ResponseBody ResponseEntity<EntityModel<Runner>> addNewRunner(@RequestBody Runner newRunner){
         EntityModel<Runner> model = runnerModelAssembler.toModel(runnerRepository.save(newRunner));
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
     }
@@ -107,8 +107,6 @@ public class DatabaseController {
 
     @PostMapping(path="/users/{id}/followed-runners/")
     public @ResponseBody ResponseEntity<EntityModel<Runner>> addRunnerToUser(@PathVariable Integer id, @RequestBody Runner runnerToAdd){
-        //TODO: infinite recursion? whaddup
-
         Runner runnerAdded = userRepository.findById(id).map(user -> {
             Integer runID = runnerToAdd.getID();
             //Runner exists
@@ -127,34 +125,16 @@ public class DatabaseController {
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
     }
 
-    /*
-    @PostMapping("/tutorials/{tutorialId}/tags")
-  public ResponseEntity<Tag> addTag(@PathVariable(value = "tutorialId") Long tutorialId, @RequestBody Tag tagRequest) {
-    Tag tag = tutorialRepository.findById(tutorialId).map(tutorial -> {
-      long tagId = tagRequest.getId();
-
-      // tag is existed
-      if (tagId != 0L) {
-        Tag _tag = tagRepository.findById(tagId)
-            .orElseThrow(() -> new ResourceNotFoundException("Not found Tag with id = " + tagId));
-        tutorial.addTag(_tag);
-        tutorialRepository.save(tutorial);
-        return _tag;
-      }
-
-      // add and create new Tag
-      tutorial.addTag(tagRequest);
-      return tagRepository.save(tagRequest);
-    }).orElseThrow(() -> new ResourceNotFoundException("Not found Tutorial with id = " + tutorialId));
-
-    return new ResponseEntity<>(tag, HttpStatus.CREATED);
-
-    */
-
-    /*
-    @GetMapping(path="/users/{id}/followed-runners")
-    public @ResponseBody CollectionModel<EntityModel<Runner>> getFollowedRunners(@PathVariable Integer userID){
-
+    @GetMapping(path = "users/{id}/followed-runners")
+    public @ResponseBody CollectionModel<EntityModel<Runner>> getUsersRunners(@PathVariable Integer id){
+        List<EntityModel<Runner>> runnerModels = runnerRepository.findByUsersFollowing_UserId(id).stream().map(runnerModelAssembler::toModel).toList();
+        return CollectionModel.of(runnerModels);
     }
-*/
+
+    @GetMapping(path = "runners/{id}/users-following")
+    public @ResponseBody CollectionModel<EntityModel<User>> getUsersFollowingRunner(@PathVariable Integer id){
+        List<EntityModel<User>> userModels = userRepository.findByFollowedRunners_RunnerId(id).stream().map(userModelAssembler::toModel).toList();
+        return CollectionModel.of(userModels);
+    }
+
 }

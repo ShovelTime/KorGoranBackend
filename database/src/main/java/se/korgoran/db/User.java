@@ -1,5 +1,7 @@
 package se.korgoran.db;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
@@ -16,7 +18,7 @@ public class User {
     private String name;
 
 
-
+    @JsonIgnore
     //FetchType lazy = laddar endast in om get anropas
     @ManyToMany(fetch = FetchType.LAZY, cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH })
     @JoinTable(name = "USERS_RUNNER_MAPPING", joinColumns = @JoinColumn(name ="user_id"), inverseJoinColumns = @JoinColumn(name = "runner_id") )
@@ -39,6 +41,7 @@ public class User {
     public void setName(String name){
         this.name = name;
     }
+
 
     public Set<Runner> getFollowedRunners() {
         return followedRunners;
