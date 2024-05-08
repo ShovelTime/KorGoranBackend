@@ -1,7 +1,8 @@
 package se.korgoran.db;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
@@ -12,7 +13,7 @@ import java.util.Set;
 @Table(name = "USER")
 public class User {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    //@GeneratedValue(strategy = GenerationType.AUTO)
     private Integer userId;
 
     private String name;
@@ -23,7 +24,15 @@ public class User {
     @JoinTable(name = "USERS_RUNNER_MAPPING", joinColumns = @JoinColumn(name ="user_id"), inverseJoinColumns = @JoinColumn(name = "runner_id") )
     private Set<Runner> followedRunners = new HashSet<>();
 
-    //TODO: google subID String
+    @JsonCreator
+    public User(){}
+    @JsonCreator
+    public User(@JsonProperty Integer userId, @JsonProperty String name){
+        this.userId = userId;
+        this.name = name;
+    }
+
+    //TODO: google subID String, Ändra så att userID är sträng istället
 
     public Integer getID(){
         return userId;

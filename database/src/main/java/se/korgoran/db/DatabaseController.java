@@ -80,6 +80,7 @@ public class DatabaseController {
 
     // RUNNER ---------------------------------------------------------------------------------------------------------
 
+    //TODO: detta borde typ inte finnas, vi är de som ska ha en databas över springare och dess löpNr
     @PostMapping(path="/runners")
     public @ResponseBody ResponseEntity<EntityModel<Runner>> addNewRunner(@RequestBody Runner newRunner){
         EntityModel<Runner> model = runnerModelAssembler.toModel(runnerRepository.save(newRunner));
