@@ -2,6 +2,7 @@ package com.screen.queue;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -13,20 +14,33 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.socket.config.annotation.EnableWebSocket;
+import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
 import java.io.IOException;
 import java.util.Optional;
 
 
 @RequestMapping("/screen")
+@Configuration
+@EnableWebSocket
 @Controller
-public class ScreenManager {
+public class ScreenManager implements WebSocketConfigurer {
 
     @Autowired
     private PictureRepository pictureRepository;
 
-    @GetMapping("/{screenId}")
-    public String serveImage(@PathVariable String screenId)
+
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        registry.addHandler(new QueueWebsocketHandler(), "/ws-swapper").addInterceptors();
+
+    }
+
+
+    @GetMapping("/{checkpointID}/{screenID}")
+    public String serveImage(@PathVariable int CheckpointID ,@PathVariable int screenId)
     {
         return "screen-template";
     }
