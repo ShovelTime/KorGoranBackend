@@ -32,7 +32,7 @@ public class MockServerConfig {
                 .when(
                         request()
                                 .withMethod("GET")
-                                .withPath(validTokenPath),
+                                .withPath("/"),
                         exactly(1)
                 )
                 .respond(
