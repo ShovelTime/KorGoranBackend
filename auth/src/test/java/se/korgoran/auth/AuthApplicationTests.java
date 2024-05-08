@@ -63,7 +63,7 @@ class AuthApplicationTests {
                 mockMvc.perform(get("/").content("INVALID_TOKEN"))
                 .andDo(print())
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("")));
+                .andExpect(content().string(containsString("{\"isValid\":\"Invalid user\"}")));
                 //.andExpect(content().string(("{\"email\":\"test@korgoran.se\"}")));
     }
 }

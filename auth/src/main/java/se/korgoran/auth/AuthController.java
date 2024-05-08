@@ -3,6 +3,8 @@ package se.korgoran.auth;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.google.api.client.json.Json;
+import org.json.JSONObject;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -27,19 +29,21 @@ public class AuthController {
 
     @GetMapping("/")
     public String get(@RequestBody String authToken) {
-        return getUserIdFromIdToken(authToken);
+        JSONObject json = new JSONObject();
+        json.put("isValid", isValidUser(authToken));
+        return json.toString();
     }
 
-    private String getUserIdFromIdToken(String authToken) {
+    private String isValidUser(String authToken) {
         try {
             DecodedJWT decodedJWT = JWT.decode(authToken);
-            return decodedJWT.getId();
+            return decodedJWT.getAudience().get(0).contains("korgoran-21e1a") ? "Valid user" : "Invalid user";
             //FirebaseToken firebaseToken = FirebaseAuth.getInstance().verifyIdToken(authToken);
             //return firebaseToken.getUid();
         } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
         }
-        return "";
+        return "Invalid user";
     }
 /*
     private PrivateKey getPrivateKey(String privateKeyContent) throws Exception {
