@@ -14,7 +14,7 @@ import java.util.Set;
 public class User {
     @Id
     //@GeneratedValue(strategy = GenerationType.AUTO)
-    private Integer userId;
+    private String userId;
 
     private String name;
 
@@ -27,18 +27,18 @@ public class User {
     @JsonCreator
     public User(){}
     @JsonCreator
-    public User(@JsonProperty Integer userId, @JsonProperty String name){
+    public User(@JsonProperty String userId, @JsonProperty String name){
         this.userId = userId;
         this.name = name;
     }
 
     //TODO: google subID String, Ändra så att userID är sträng istället
 
-    public Integer getID(){
+    public String getUserId(){
         return userId;
     }
 
-    public void setID(Integer id){
+    public void setUserId(String id){
         this.userId = id;
     }
 
@@ -65,7 +65,7 @@ public class User {
     }
 
     public void removeFollowedRunner(Runner toRemove){
-        followedRunners.removeIf(r -> Objects.equals(r.getID(), toRemove.getID()));
+        followedRunners.removeIf(r -> Objects.equals(r.getPatchNumber(), toRemove.getPatchNumber()));
     }
 
     @Override

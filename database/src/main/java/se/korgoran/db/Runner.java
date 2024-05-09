@@ -1,6 +1,8 @@
 package se.korgoran.db;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
@@ -15,8 +17,6 @@ import java.util.Set;
 public class Runner {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    private Integer runnerId;
     private Integer patchNumber;
 
     //TODO: What if users want to enter their "own" name of runner? Like "Älsklingen"
@@ -26,21 +26,18 @@ public class Runner {
     @ManyToMany(mappedBy = "followedRunners", cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH})
     private Set<User> usersFollowing = new HashSet<>();
 
-    public Runner(Integer patchNumber, String name){
+    @JsonCreator
+    public Runner(){}
+    @JsonCreator
+    public Runner(@JsonProperty Integer patchNumber, @JsonProperty String name){
         this.patchNumber = patchNumber;
         this.name = name;
     }
-    public Runner(){}
 
-    public void setID(Integer id){
-        this.runnerId = id;
-    }
-    public Integer getID(){
-        return runnerId;
-    }
-    public Integer getPatchNumber() {
+    public Integer getPatchNumber(){
         return patchNumber;
     }
+
     public void setPatchNumber(Integer patchNumber) {
         this.patchNumber = patchNumber;
     }
@@ -53,6 +50,19 @@ public class Runner {
     public Set<User> getUsersFollowing() { return usersFollowing; }
     public void setUsersFollowing(Set<User> users) {this.usersFollowing = users;}
 
+    @Override
+    public boolean equals(Object o){
+        if (this == o)
+            return true;
+        if (o instanceof Runner r){
+            return this.patchNumber.equals(r.patchNumber);
+        }
+        return false;
+    }
+    @Override
+    public int hashCode(){
+        return patchNumber.hashCode();
+    }
 
 
 }

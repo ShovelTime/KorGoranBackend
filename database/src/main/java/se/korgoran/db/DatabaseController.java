@@ -31,6 +31,7 @@ public class DatabaseController {
     // USER ---------------------------------------------------------------------------------------------------
     @PostMapping(path="/users")
     public @ResponseBody ResponseEntity<?> addNewUser(@RequestBody User newUser) {
+
         EntityModel<User> model = userModelAssembler.toModel(userRepository.save(newUser));
 
         //Returns a model of the created post/object, including HTTP code 201 ("Created")
@@ -46,7 +47,7 @@ public class DatabaseController {
     }
 
     @GetMapping(path="/users/{id}")
-    public @ResponseBody EntityModel<User> findUserByID(@PathVariable Integer id) {
+    public @ResponseBody EntityModel<User> findUserByID(@PathVariable String id) {
         User user = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
 
         //RESTful linking
@@ -54,7 +55,7 @@ public class DatabaseController {
     }
 
     @DeleteMapping(path = "/users/{id}")
-    public @ResponseBody ResponseEntity<?> deleteUser(@PathVariable Integer id){
+    public @ResponseBody ResponseEntity<?> deleteUser(@PathVariable String id){
         User u = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
         u.setFollowedRunners(null);
         userRepository.save(u);
@@ -62,14 +63,15 @@ public class DatabaseController {
         return ResponseEntity.noContent().build();
     }
 
+    //TODO: kolla upp här, ska man kunna uppdatera ID?
     @PutMapping(path = "/users/{id}")
-    public @ResponseBody ResponseEntity<?> updateUser(@RequestBody User updateToUser, @PathVariable Integer id){
+    public @ResponseBody ResponseEntity<?> updateUser(@RequestBody User updateToUser, @PathVariable String id){
         User u = userRepository.findById(id)
                 .map(user -> {
                     user.setName(updateToUser.getName());
                     return userRepository.save(user);
             }).orElseGet(() -> {
-                updateToUser.setID(id);
+                updateToUser.setUserId(id);
                 return userRepository.save(updateToUser);
             });
         EntityModel<User> model = userModelAssembler.toModel(u);
@@ -95,16 +97,16 @@ public class DatabaseController {
 
     @GetMapping(path="/runners/{id}")
     public @ResponseBody EntityModel<Runner> findRunnerByID(@PathVariable Integer id) {
-        Runner runner = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
+        Runner runner = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id.toString()));
         return runnerModelAssembler.toModel(runner);
     }
 
     @DeleteMapping(path = "/runners/{id}")
     public @ResponseBody ResponseEntity<?> deleteRunner(@PathVariable Integer id){
-        Runner r = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
+        Runner r = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id.toString()));
 
         //Have to remove the runner from the user first to avoid SQL-cascading problems
-        List<User> usersFollowing = userRepository.findByFollowedRunners_RunnerId(r.getID());
+        List<User> usersFollowing = userRepository.findByFollowedRunners_PatchNumber(r.getPatchNumber());
         for(User u : usersFollowing){
             u.removeFollowedRunner(r);
         }
@@ -118,12 +120,12 @@ public class DatabaseController {
     // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
 
     @PostMapping(path="/users/{id}/followed-runners")
-    public @ResponseBody ResponseEntity<EntityModel<Runner>> addRunnerToUser(@PathVariable Integer id, @RequestBody Runner runnerToAdd){
+    public @ResponseBody ResponseEntity<EntityModel<Runner>> addRunnerToUser(@PathVariable String id, @RequestBody Runner runnerToAdd){
         Runner runnerAdded = userRepository.findById(id).map(user -> {
-            Integer runID = runnerToAdd.getID();
+            Integer runID = runnerToAdd.getPatchNumber();
             //Runner exists
             if (runID != null){
-                Runner alreadyCreatedRunner = runnerRepository.findById(runID).orElseThrow(() -> new IdNotFoundException(runID));
+                Runner alreadyCreatedRunner = runnerRepository.findById(runID).orElseThrow(() -> new IdNotFoundException(runID.toString()));
                 user.addFollowedRunner(alreadyCreatedRunner);
                 userRepository.save(user);
                 return alreadyCreatedRunner;
@@ -138,14 +140,14 @@ public class DatabaseController {
     }
 
     @GetMapping(path = "users/{id}/followed-runners")
-    public @ResponseBody CollectionModel<EntityModel<Runner>> getUsersRunners(@PathVariable Integer id){
+    public @ResponseBody CollectionModel<EntityModel<Runner>> getUsersRunners(@PathVariable String id){
         List<EntityModel<Runner>> runnerModels = runnerRepository.findByUsersFollowing_UserId(id).stream().map(runnerModelAssembler::toModel).toList();
         return CollectionModel.of(runnerModels);
     }
 
     @GetMapping(path = "runners/{id}/users-following")
     public @ResponseBody CollectionModel<EntityModel<User>> getUsersFollowingRunner(@PathVariable Integer id){
-        List<EntityModel<User>> userModels = userRepository.findByFollowedRunners_RunnerId(id).stream().map(userModelAssembler::toModel).toList();
+        List<EntityModel<User>> userModels = userRepository.findByFollowedRunners_PatchNumber(id).stream().map(userModelAssembler::toModel).toList();
         return CollectionModel.of(userModels);
     }
 
