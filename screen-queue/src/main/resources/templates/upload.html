@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+
+<form action="#" th:action="@{/screen/uploadImage}" method="post" enctype="multipart/form-data">
+    <p>Upload image here</p>
+    <input type="number" id="runner" name="runnerID">
+    <input type="text" id="user" name="userID">
+    <input type="file" id="file" name="image" accept="image/*">
+    <input type="submit">
+</form>
+</body>
+</html>
