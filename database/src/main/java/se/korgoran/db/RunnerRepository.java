@@ -6,6 +6,5 @@ import java.util.List;
 
 public interface RunnerRepository extends JpaRepository<Runner, Integer> {
 
-    //TODO: borde finnas en find by patchNumber.
     List<Runner> findByUsersFollowing_UserId(String userId);
 }
