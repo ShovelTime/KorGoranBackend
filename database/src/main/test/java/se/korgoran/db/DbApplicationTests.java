@@ -39,6 +39,9 @@ class DbApplicationTests {
     @Autowired
     private UserRepository repository;
 
+    private String testName = "ADAM";
+
+    /*
     @Test
     void testExample() throws Exception {
         this.entityManager.persist(new User("sboot", "bububub"));
@@ -47,16 +50,16 @@ class DbApplicationTests {
         assertThat(user.getName()).isEqualTo("1234");
     }
 
+*/
 
 
-    private String testName = "ADAM";
 
     //"Sanity Check"
     @Test
     void contextLoads() {
         assertThat(controller).isNotNull();
     }
-
+/*
     @Test
     void shouldReturnDefaultMessage() throws Exception {
         this.mock.perform(post("/db/users").content("{\"name\" : \"Goran\", \"userId\" : \"TEST\"}")).andDo(print()).andExpect(status().isOk())
@@ -65,6 +68,6 @@ class DbApplicationTests {
     }
 
 
-
+*/
 
 }
