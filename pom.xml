@@ -18,6 +18,7 @@
         <module>main</module>
         <module>camera</module>
         <module>screen-queue</module>
+        <module>auth</module>
     </modules>
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
