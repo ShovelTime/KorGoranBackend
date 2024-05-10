@@ -44,10 +44,9 @@ public class ScreenManager implements WebSocketConfigurer {
 
     @Autowired
     private PictureRepository pictureRepository;
-
-
-    private ArrayList<WebSocketHandler> screenConnections = new ArrayList<>();
-    private HashMap<Integer, List<WebSocketHandler>> screenCheckpointConnection = new HashMap<>();
+    private DBPicture latestPicture;
+    private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
+    private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
 
 
     @Override
@@ -58,11 +57,20 @@ public class ScreenManager implements WebSocketConfigurer {
 
     }
 
-    public int registerScreenConnection(WebSocketHandler conn, int checkpointNumber)
+    public DBPicture getLatestPicture()
+    {
+        if(latestPicture == null)
+        {
+            latestPicture = this.getImageFromDatabase(new DBPicture(67));
+        }
+        return latestPicture;
+    }
+
+    public int registerScreenConnection(ScreenQueueWebsocketHandler conn, int checkpointNumber)
     {
         if(!screenConnections.contains(conn))
         {
-            List<WebSocketHandler> connections = screenCheckpointConnection.getOrDefault(checkpointNumber, new ArrayList<>());
+            List<ScreenQueueWebsocketHandler> connections = screenCheckpointConnection.getOrDefault(checkpointNumber, new ArrayList<>());
             connections.add(conn);
             screenCheckpointConnection.putIfAbsent(checkpointNumber, connections);
             screenConnections.add(conn);
@@ -70,22 +78,22 @@ public class ScreenManager implements WebSocketConfigurer {
         return screenConnections.indexOf(conn);
     }
 
-    public void swapCheckpointRegistration(WebSocketHandler conn, int oldCheckpoint, int newCheckpoint)
+    public void swapCheckpointRegistration(ScreenQueueWebsocketHandler conn, int oldCheckpoint, int newCheckpoint)
     {
-        List<WebSocketHandler> list = screenCheckpointConnection.get(oldCheckpoint);
+        List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.get(oldCheckpoint);
         if(list == null) throw new NoSuchElementException();
         list.remove(conn);
-        List<WebSocketHandler> newList = screenCheckpointConnection.getOrDefault(newCheckpoint, new ArrayList<>());
+        List<ScreenQueueWebsocketHandler> newList = screenCheckpointConnection.getOrDefault(newCheckpoint, new ArrayList<>());
         newList.add(conn);
         screenCheckpointConnection.putIfAbsent(newCheckpoint, newList);
 
     }
 
     @NonNull
-    public void removeScreen(WebSocketHandler conn, int checkpoint)
+    public void removeScreen(ScreenQueueWebsocketHandler conn, int checkpoint)
     {
         screenConnections.remove(conn);
-        List<WebSocketHandler> list = screenCheckpointConnection.getOrDefault(checkpoint, new ArrayList<>());
+        List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.getOrDefault(checkpoint, new ArrayList<>());
         list.remove(conn);
     }
 
@@ -144,6 +152,11 @@ public class ScreenManager implements WebSocketConfigurer {
 
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, image.getBytes(), image.getContentType());
         pictureRepository.save(picture);
+        latestPicture = picture;
+        for (ScreenQueueWebsocketHandler session: screenConnections) {
+            session.send(picture);
+
+        }
 
     }
 }

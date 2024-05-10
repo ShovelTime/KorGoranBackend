@@ -60,8 +60,7 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
             manager.swapCheckpointRegistration(this, checkpointID, num);
         }
         checkpointID = num;
-        DBPicture result = manager.getImageFromDatabase(new DBPicture(67));
-        this.send(result);
+        this.send(manager.getLatestPicture());
 
     }
 
