@@ -13,7 +13,7 @@ import java.io.*;
 @SpringBootApplication
 public class AuthApplication extends SpringBootServletInitializer {
 
-    @Value("${firebase.password}")
+    @Value("${spring.firebase.password}")
     private static String firebaseJSON;
 
     public static void main(String[] args) throws IOException {
