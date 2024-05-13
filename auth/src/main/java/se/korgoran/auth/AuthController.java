@@ -5,10 +5,16 @@ import com.google.firebase.auth.FirebaseToken;
 import org.json.JSONObject;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
+
 @RestController
 @RequestMapping("/")
 
 public class AuthController {
+
+    public AuthController() throws IOException {
+        AuthApplication.startFirebaseApp();
+    }
 
     @GetMapping("/")
     public String get(@RequestBody String authToken) throws BadRequestException {

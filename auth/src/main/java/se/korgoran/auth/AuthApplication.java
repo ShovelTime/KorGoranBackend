@@ -17,7 +17,7 @@ public class AuthApplication extends SpringBootServletInitializer {
     private static String firebaseJSON;
 
     public static void main(String[] args) throws IOException {
-        startFirebaseApp();
+        //startFirebaseApp();
         SpringApplication.run(AuthApplication.class, args);
     }
 
