@@ -1,19 +1,23 @@
 package se.korgoran.db;
-/*
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+
 import java.io.Serializable;
 import java.util.Objects;
-
+@Embeddable
 public class UserFollowedRunnerKey implements Serializable{
-
+    @Column(name = "user_id")
     private String userId;
+    @Column(name = "patch_number")
     private Integer runnerPatchNumber;
 
     public UserFollowedRunnerKey() {
     }
 
-    public UserFollowedRunnerKey(User u, Runner r){
-        userId = u.getUserId();
-        runnerPatchNumber = r.getPatchNumber();
+    public UserFollowedRunnerKey(String userId, Integer runnerPatchNumber){
+        this.userId = userId;
+        this.runnerPatchNumber = runnerPatchNumber;
     }
 
     @Override
@@ -37,4 +41,3 @@ public class UserFollowedRunnerKey implements Serializable{
 
 
 }
-*/

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Objects;
 import java.util.Set;
 
@@ -24,6 +25,9 @@ public class User {
     @JoinTable(name = "USERS_RUNNER_MAPPING", joinColumns = @JoinColumn(name ="user_id"), inverseJoinColumns = @JoinColumn(name = "runner_id") )
     private Set<Runner> followedRunners = new HashSet<>();
 
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<UserFollowedRunner> runners = new HashSet<>();
+
     @JsonCreator
     public User(){}
     @JsonCreator
@@ -32,7 +36,6 @@ public class User {
         this.name = name;
     }
 
-    //TODO: google subID String, Ändra så att userID är sträng istället
 
     public String getUserId(){
         return userId;
@@ -68,6 +71,24 @@ public class User {
         followedRunners.removeIf(r -> Objects.equals(r.getPatchNumber(), toRemove.getPatchNumber()));
     }
 
+    public void addFollowedRunner2(Runner toAdd, String customName){
+        UserFollowedRunner r = new UserFollowedRunner(this, toAdd, customName);
+        runners.add(r);
+        toAdd.getUsers2().add(r);
+    }
+
+    public void removeFollowedRunner2(Runner toRemove){
+        for (Iterator<UserFollowedRunner> it = runners.iterator(); it.hasNext();){
+            UserFollowedRunner follow = it.next();
+            if (follow.getUser().equals(this) && follow.getRunner().equals(toRemove)) {
+                it.remove();
+                follow.getRunner().getUsers2().remove(follow);
+                follow.setUser(null);
+                follow.setRunner(null);
+            }
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -75,8 +96,7 @@ public class User {
 
         User user = (User) o;
 
-        if (!userId.equals(user.userId)) return false;
-        return Objects.equals(name, user.name);
+        return userId.equals(user.userId);
     }
 
     @Override

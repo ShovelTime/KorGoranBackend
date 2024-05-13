@@ -26,6 +26,11 @@ public class Runner {
     @ManyToMany(mappedBy = "followedRunners", cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH})
     private Set<User> usersFollowing = new HashSet<>();
 
+
+
+    @OneToMany(mappedBy = "runner", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<UserFollowedRunner> users = new HashSet<>();
+
     @JsonCreator
     public Runner(){}
     @JsonCreator
@@ -50,6 +55,13 @@ public class Runner {
     public Set<User> getUsersFollowing() { return usersFollowing; }
     public void setUsersFollowing(Set<User> users) {this.usersFollowing = users;}
 
+    public Set<UserFollowedRunner> getUsers2() {
+        return users;
+    }
+
+    public void setUsers2(Set<UserFollowedRunner> users) {
+        this.users = users;
+    }
     @Override
     public boolean equals(Object o){
         if (this == o)
