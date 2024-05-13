@@ -65,39 +65,32 @@ class AuthApplicationTests {
         mockServerConfig.stopServer();
     }
 
-//    @Test
-//    public void testGetInstance() {
-//        FirebaseApp.initializeApp(firebaseOptions);
-//        FirebaseAuth defaultAuth = FirebaseAuth.getInstance();
-//        assertNotNull(defaultAuth);
-//        assertSame(defaultAuth, FirebaseAuth.getInstance());
-//    }
 
 
     @Test
     void contextLoads() {
     }
 
-//    @Test
-//    void invalidTokenReturnsUserIsInvalid() throws Exception {
-//        JSONObject request = new JSONObject();
-//        request.put("JWT", "INVALID_TOKEN");
-//
-//        MockHttpServletRequestBuilder requestBuilder = get("/").content(request.toString());
-//
-//        mockMvc.perform(requestBuilder)
-//        .andDo(print())
-//        .andExpect(status().is(200))
-//        .andExpect(content().string(containsString("{\"isValid\":false}")));
-//    }
-//
-//    @Test
-//    void badRequestExceptionThrownWhenInvalidJson() throws Exception {
-//        String request = "INVALID_JSON";
-//        MockHttpServletRequestBuilder requestBuilder = get("/").content(request);
-//
-//        mockMvc.perform(requestBuilder)
-//                .andDo(print())
-//                .andExpect(status().is(400));
-//    }
+    @Test
+    void invalidTokenReturnsUserIsInvalid() throws Exception {
+        JSONObject request = new JSONObject();
+        request.put("JWT", "INVALID_TOKEN");
+
+        MockHttpServletRequestBuilder requestBuilder = get("/").content(request.toString());
+
+        mockMvc.perform(requestBuilder)
+        .andDo(print())
+        .andExpect(status().is(200))
+        .andExpect(content().string(containsString("{\"isValid\":false}")));
+    }
+
+    @Test
+    void badRequestExceptionThrownWhenInvalidJson() throws Exception {
+        String request = "INVALID_JSON";
+        MockHttpServletRequestBuilder requestBuilder = get("/").content(request);
+
+        mockMvc.perform(requestBuilder)
+                .andDo(print())
+                .andExpect(status().is(400));
+    }
 }
