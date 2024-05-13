@@ -3,15 +3,23 @@ package se.korgoran.auth;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
 import org.json.JSONObject;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/")
 
 public class AuthController {
+
     @GetMapping("/")
-    public String get(@RequestBody String authToken) {
-        JSONObject request = new JSONObject(authToken);
+    public String get(@RequestBody String authToken) throws BadRequestException {
+        JSONObject request;
+        try {
+            request = new JSONObject(authToken);
+        }catch (Exception e){
+            System.out.println("Error: " + e.getMessage());
+            throw new BadRequestException();
+        }
         JSONObject response = new JSONObject();
         response.put("isValid", isValidUser(request.getString("JWT")));
         return response.toString();

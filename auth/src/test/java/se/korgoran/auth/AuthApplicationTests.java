@@ -1,6 +1,7 @@
 package se.korgoran.auth;
 
 import lombok.extern.log4j.Log4j2;
+import org.json.JSONObject;
 import org.junit.jupiter.api.*;
 import org.junit.runner.RunWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +12,9 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit4.SpringRunner;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
@@ -42,7 +45,8 @@ class AuthApplicationTests {
     private AuthController authController;
 
     @BeforeAll
-    public void startServer() {
+    public void startServer() throws IOException {
+        AuthApplication.startFirebaseApp();
         mockServerConfig = new MockServerConfig();
         mockServerConfig.registerAuthTokenEndPoint();
     }
@@ -59,11 +63,25 @@ class AuthApplicationTests {
     }
 
     @Test
-    void validTokenOnGETRequestReturnsUserEmail() throws Exception {
-                mockMvc.perform(get("/").content("INVALID_TOKEN"))
+    void invalidTokenReturnsUserIsInvalid() throws Exception {
+        JSONObject request = new JSONObject();
+        request.put("JWT", "INVALID_TOKEN");
+
+        MockHttpServletRequestBuilder requestBuilder = get("/").content(request.toString());
+
+        mockMvc.perform(requestBuilder)
+        .andDo(print())
+        .andExpect(status().is(200))
+        .andExpect(content().string(containsString("{\"isValid\":false}")));
+    }
+
+    @Test
+    void badRequestExceptionThrownWhenInvalidJson() throws Exception {
+        String request = "INVALID_JSON";
+        MockHttpServletRequestBuilder requestBuilder = get("/").content(request);
+
+        mockMvc.perform(requestBuilder)
                 .andDo(print())
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("{\"isValid\":\"Invalid user\"}")));
-                //.andExpect(content().string(("{\"email\":\"test@korgoran.se\"}")));
+                .andExpect(status().is(400));
     }
 }
