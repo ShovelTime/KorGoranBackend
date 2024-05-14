@@ -9,7 +9,7 @@
         <version>1.0</version>
     </parent>
 
-    <groupId>com.screen.queue</groupId>
+    <groupId>se.korgoran.screenmanager</groupId>
     <artifactId>screen-queue</artifactId>
     <version>1.0</version>
     <packaging>war</packaging>
@@ -60,7 +60,7 @@
         </dependency>
     </dependencies>
     <build>
-        <finalName>screenqueue</finalName>
+        <finalName>screenmanager</finalName>
         <plugins>
             <plugin>
                 <artifactId>maven-war-plugin</artifactId>
@@ -84,7 +84,7 @@
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <spring-boot.build-image.imageName>com.server/example/echo</spring-boot.build-image.imageName>
+        <spring-boot.build-image.imageName>se.korgoran/screen/manager</spring-boot.build-image.imageName>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 </project>

@@ -1,4 +1,4 @@
-package com.screen.queue;
+package se.korgoran.screenmanager;
 
 
 import org.springframework.web.bind.annotation.PostMapping;

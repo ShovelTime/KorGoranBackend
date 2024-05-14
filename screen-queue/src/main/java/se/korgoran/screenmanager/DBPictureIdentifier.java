@@ -1,4 +1,4 @@
-package com.screen.queue;
+package se.korgoran.screenmanager;
 
 import jakarta.persistence.*;
 
