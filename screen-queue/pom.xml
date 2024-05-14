@@ -9,7 +9,7 @@
         <version>1.0</version>
     </parent>
 
-    <groupId>com.screen.queue</groupId>
+    <groupId>se.korgoran.screen.queuee</groupId>
     <artifactId>screen-queue</artifactId>
     <version>1.0</version>
     <packaging>war</packaging>

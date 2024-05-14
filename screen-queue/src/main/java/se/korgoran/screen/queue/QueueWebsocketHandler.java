@@ -1,4 +1,4 @@
-package com.screen.queue;
+package se.korgoran.screen.queue;
 
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;

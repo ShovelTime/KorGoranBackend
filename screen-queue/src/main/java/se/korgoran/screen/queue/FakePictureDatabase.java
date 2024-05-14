@@ -1,4 +1,4 @@
-package com.screen.queue;
+package se.korgoran.screen.queue;
 
 import org.springframework.lang.NonNull;
 import org.springframework.web.multipart.MultipartFile;
