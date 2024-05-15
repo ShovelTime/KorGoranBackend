@@ -27,7 +27,6 @@ public class UserFollowedRunner {
         this.user = user;
         this.runner = runner;
         this.userSetRunnerName = name;
-        System.out.println("Created userfollowed runner" + user.getUserId() + " " + runner.getName());
     }
 
 

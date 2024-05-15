@@ -12,11 +12,9 @@ public class UserFollowedRunnerModelAssembler implements RepresentationModelAsse
 
     @Override
     public EntityModel<UserFollowedRunner> toModel(UserFollowedRunner followed){
-        //TODO: Should return a self-link also. Needs "Find by followID" or something
-        //OBSERVERA fel självref
 
         return EntityModel.of(followed,
-                linkTo(methodOn(DatabaseController.class).findUserByID(followed.getUser().getUserId())).withSelfRel(),
+                linkTo(methodOn(DatabaseController.class).getFollowedRunner(followed.getUser().getUserId(), followed.getRunner().getPatchNumber())).withSelfRel(),
                 linkTo(methodOn(DatabaseController.class).findUserByID(followed.getUser().getUserId())).withRel("User"),
                 linkTo(methodOn(DatabaseController.class).findRunnerByID(followed.getRunner().getPatchNumber())).withRel("Runner")
         );
