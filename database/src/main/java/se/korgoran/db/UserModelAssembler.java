@@ -9,12 +9,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class UserModelAssembler implements RepresentationModelAssembler<User, EntityModel<User>> {
 
+    //TODO: implement links to followed runners
     @Override
     public EntityModel<User> toModel(User user) {
         return EntityModel.of(user,
                 linkTo(methodOn(DatabaseController.class).findUserByID(user.getUserId())).withSelfRel(),
-                linkTo(methodOn(DatabaseController.class).getAllUsers()).withRel("All users"),
-                linkTo(methodOn(DatabaseController.class).getUsersRunners(user.getUserId())).withRel("followed runners")
+                linkTo(methodOn(DatabaseController.class).getAllUsers()).withRel("All users")
         );
     }
 

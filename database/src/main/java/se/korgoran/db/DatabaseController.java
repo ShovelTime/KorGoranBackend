@@ -1,4 +1,5 @@
 package se.korgoran.db;
+import jakarta.persistence.Id;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -18,14 +19,19 @@ public class DatabaseController {
 
     private final UserRepository userRepository;
     private final RunnerRepository runnerRepository;
+
+    private final UserFollowedRunnerRepository ufrRepository;
     private final UserModelAssembler userModelAssembler;
     private final RunnerModelAssembler runnerModelAssembler;
+    private final UserFollowedRunnerModelAssembler ufrModelAssembler;
 
-    DatabaseController(UserRepository userRepository, RunnerRepository runnerRepository, UserModelAssembler userModelAssembler, RunnerModelAssembler runnerModelAssembler){
+    DatabaseController(UserRepository userRepository, RunnerRepository runnerRepository, UserFollowedRunnerRepository ufrRepository, UserModelAssembler userModelAssembler, RunnerModelAssembler runnerModelAssembler, UserFollowedRunnerModelAssembler ufrModelAssembler){
         this.userRepository = userRepository;
         this.runnerRepository = runnerRepository;
+        this.ufrRepository = ufrRepository;
         this.userModelAssembler = userModelAssembler;
         this.runnerModelAssembler = runnerModelAssembler;
+        this.ufrModelAssembler = ufrModelAssembler;
     }
 
     // USER ---------------------------------------------------------------------------------------------------
@@ -57,7 +63,7 @@ public class DatabaseController {
     @DeleteMapping(path = "/users/{id}")
     public @ResponseBody ResponseEntity<?> deleteUser(@PathVariable String id){
         User u = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
-        u.setFollowedRunners(null);
+        //u.setFollowedRunners(null);
         userRepository.save(u);
         userRepository.deleteById(id);
         return ResponseEntity.noContent().build();
@@ -101,6 +107,7 @@ public class DatabaseController {
         return runnerModelAssembler.toModel(runner);
     }
 
+    /* Gammal!
     @DeleteMapping(path = "/runners/{id}")
     public @ResponseBody ResponseEntity<?> deleteRunner(@PathVariable Integer id){
         Runner r = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id.toString()));
@@ -116,9 +123,12 @@ public class DatabaseController {
         return ResponseEntity.noContent().build();
     }
 
+     */
+
 
     // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
 
+    /* GAMMAL
     @PostMapping(path="/users/{id}/followed-runners")
     public @ResponseBody ResponseEntity<EntityModel<Runner>> addRunnerToUser(@PathVariable String id, @RequestBody Runner runnerToAdd){
         Runner runnerAdded = userRepository.findById(id).map(user -> {
@@ -139,16 +149,32 @@ public class DatabaseController {
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
     }
 
+     */
+
+
+    @PostMapping(path="/users/{id}/followed-runners/{name}")
+    public @ResponseBody ResponseEntity<EntityModel<UserFollowedRunner>> addRunnerToUser(@PathVariable String id, @PathVariable String name, @RequestBody Runner runnerToAdd){
+        User u = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
+        Runner r = runnerRepository.findById(runnerToAdd.getPatchNumber()).orElseThrow(() -> new IdNotFoundException(runnerToAdd.getPatchNumber().toString()));
+        UserFollowedRunner ufr = ufrRepository.save(new UserFollowedRunner(u, r, name));
+        EntityModel<UserFollowedRunner> model = ufrModelAssembler.toModel(ufr);
+        return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
+    }
+
+
+
+
     @GetMapping(path = "users/{id}/followed-runners")
-    public @ResponseBody CollectionModel<EntityModel<Runner>> getUsersRunners(@PathVariable String id){
-        List<EntityModel<Runner>> runnerModels = runnerRepository.findByUsersFollowing_UserId(id).stream().map(runnerModelAssembler::toModel).toList();
-        return CollectionModel.of(runnerModels);
+    public @ResponseBody CollectionModel<EntityModel<UserFollowedRunner>> getUsersRunners2(@PathVariable String id){
+        List<EntityModel<UserFollowedRunner>> models = ufrRepository.findByUser_UserId(id).stream().map(ufrModelAssembler::toModel).toList();
+        return CollectionModel.of(models);
     }
 
     @GetMapping(path = "runners/{id}/users-following")
-    public @ResponseBody CollectionModel<EntityModel<User>> getUsersFollowingRunner(@PathVariable Integer id){
-        List<EntityModel<User>> userModels = userRepository.findByFollowedRunners_PatchNumber(id).stream().map(userModelAssembler::toModel).toList();
+    public @ResponseBody CollectionModel<EntityModel<UserFollowedRunner>> getUsersFollowingRunner(@PathVariable Integer id){
+        List<EntityModel<UserFollowedRunner>> userModels = ufrRepository.findByRunner_PatchNumber(id).stream().map(ufrModelAssembler::toModel).toList();
         return CollectionModel.of(userModels);
     }
+
 
 }

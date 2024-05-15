@@ -6,15 +6,17 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "user_followed_runner")
-
+@IdClass(UserFollowedRunnerId.class)
 public class UserFollowedRunner {
-    @EmbeddedId
-    private UserFollowedRunnerKey id;
+
+    @Id
     @ManyToOne
-    @MapsId("userId")
+    @JoinColumn(name = "user_id", referencedColumnName = "user_id")
     private User user;
+
+    @Id
     @ManyToOne
-    @MapsId("runnerPatchNumber")
+    @JoinColumn(name = "patch_number", referencedColumnName = "patch_number")
     private Runner runner;
     @Column(nullable = false)
     private String userSetRunnerName;
@@ -25,16 +27,9 @@ public class UserFollowedRunner {
         this.user = user;
         this.runner = runner;
         this.userSetRunnerName = name;
-        this.id = new UserFollowedRunnerKey(user.getUserId(), runner.getPatchNumber());
+        System.out.println("Created userfollowed runner" + user.getUserId() + " " + runner.getName());
     }
 
-    public UserFollowedRunnerKey getId() {
-        return id;
-    }
-
-    public void setId(UserFollowedRunnerKey id) {
-        this.id = id;
-    }
 
     public User getUser() {
         return user;

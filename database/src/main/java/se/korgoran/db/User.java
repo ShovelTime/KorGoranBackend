@@ -13,18 +13,25 @@ import java.util.Set;
 @Entity
 @Table(name = "USER")
 public class User {
+
+
     @Id
-    //@GeneratedValue(strategy = GenerationType.AUTO)
+    @Column(name = "user_id")
     private String userId;
 
+    @Column(name = "name")
     private String name;
 
+
+    /*
     @JsonIgnore
-    //FetchType lazy = laddar endast in om get anropas
-    @ManyToMany(fetch = FetchType.LAZY, cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH})
+    @ManyToMany(fetch = FetchType.LAZY, cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH}) //FetchType lazy = laddar endast in om get anropas
     @JoinTable(name = "USERS_RUNNER_MAPPING", joinColumns = @JoinColumn(name ="user_id"), inverseJoinColumns = @JoinColumn(name = "runner_id") )
     private Set<Runner> followedRunners = new HashSet<>();
 
+     */
+
+    @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserFollowedRunner> runners = new HashSet<>();
 
@@ -53,7 +60,7 @@ public class User {
         this.name = name;
     }
 
-
+/*
     public Set<Runner> getFollowedRunners() {
         return followedRunners;
     }
@@ -62,6 +69,9 @@ public class User {
         this.followedRunners = followedRunners;
     }
 
+ */
+
+    /*
     public void addFollowedRunner(Runner toAdd){
         followedRunners.add(toAdd);
         toAdd.getUsersFollowing().add(this);
@@ -70,11 +80,10 @@ public class User {
     public void removeFollowedRunner(Runner toRemove){
         followedRunners.removeIf(r -> Objects.equals(r.getPatchNumber(), toRemove.getPatchNumber()));
     }
+     */
 
-    public void addFollowedRunner2(Runner toAdd, String customName){
-        UserFollowedRunner r = new UserFollowedRunner(this, toAdd, customName);
+    public void addFollowedRunner2(UserFollowedRunner r){
         runners.add(r);
-        toAdd.getUsers2().add(r);
     }
 
     public void removeFollowedRunner2(Runner toRemove){
