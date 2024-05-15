@@ -7,7 +7,6 @@ import jakarta.persistence.*;
 
 import java.util.HashSet;
 import java.util.Iterator;
-import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -18,18 +17,8 @@ public class User {
     @Id
     @Column(name = "user_id")
     private String userId;
-
     @Column(name = "name")
     private String name;
-
-
-    /*
-    @JsonIgnore
-    @ManyToMany(fetch = FetchType.LAZY, cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH}) //FetchType lazy = laddar endast in om get anropas
-    @JoinTable(name = "USERS_RUNNER_MAPPING", joinColumns = @JoinColumn(name ="user_id"), inverseJoinColumns = @JoinColumn(name = "runner_id") )
-    private Set<Runner> followedRunners = new HashSet<>();
-
-     */
 
     @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -60,38 +49,13 @@ public class User {
         this.name = name;
     }
 
-/*
-    public Set<Runner> getFollowedRunners() {
-        return followedRunners;
-    }
-
-    public void setFollowedRunners(Set<Runner> followedRunners) {
-        this.followedRunners = followedRunners;
-    }
-
- */
-
-    /*
-    public void addFollowedRunner(Runner toAdd){
-        followedRunners.add(toAdd);
-        toAdd.getUsersFollowing().add(this);
-    }
 
     public void removeFollowedRunner(Runner toRemove){
-        followedRunners.removeIf(r -> Objects.equals(r.getPatchNumber(), toRemove.getPatchNumber()));
-    }
-     */
-
-    public void addFollowedRunner2(UserFollowedRunner r){
-        runners.add(r);
-    }
-
-    public void removeFollowedRunner2(Runner toRemove){
         for (Iterator<UserFollowedRunner> it = runners.iterator(); it.hasNext();){
             UserFollowedRunner follow = it.next();
             if (follow.getUser().equals(this) && follow.getRunner().equals(toRemove)) {
                 it.remove();
-                follow.getRunner().getUsers2().remove(follow);
+                follow.getRunner().getUsers().remove(follow);
                 follow.setUser(null);
                 follow.setRunner(null);
             }

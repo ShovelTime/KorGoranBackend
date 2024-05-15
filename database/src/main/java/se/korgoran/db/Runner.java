@@ -20,15 +20,10 @@ public class Runner {
     @Column(name = "patch_number")
     private Integer patchNumber;
 
-    //TODO: What if users want to enter their "own" name of runner? Like "Älsklingen"
     @Column(name = "name", columnDefinition = "varchar(255) default 'John Snow'")
     private String name;
 
-    /*
-    @JsonIgnore
-    @ManyToMany(mappedBy = "followedRunners", cascade = { CascadeType.PERSIST, CascadeType.MERGE, CascadeType.DETACH, CascadeType.REFRESH})
-    private Set<User> usersFollowing = new HashSet<>();
-    */
+
     @JsonIgnore
     @OneToMany(mappedBy = "runner", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserFollowedRunner> users = new HashSet<>();
@@ -44,7 +39,6 @@ public class Runner {
     public Integer getPatchNumber(){
         return patchNumber;
     }
-
     public void setPatchNumber(Integer patchNumber) {
         this.patchNumber = patchNumber;
     }
@@ -55,16 +49,12 @@ public class Runner {
         this.name = name;
     }
 
-
-    // public Set<User> getUsersFollowing() { return usersFollowing; }
-    //public void setUsersFollowing(Set<User> users) {this.usersFollowing = users;}
-
     @JsonIgnore
-    public Set<UserFollowedRunner> getUsers2() {
+    public Set<UserFollowedRunner> getUsers() {
         return users;
     }
 
-    public void setUsers2(Set<UserFollowedRunner> users) {
+    public void setUsers(Set<UserFollowedRunner> users) {
         this.users = users;
     }
 

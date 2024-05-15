@@ -35,7 +35,7 @@ public class DatabaseController {
 
     // USER ---------------------------------------------------------------------------------------------------
     @PostMapping(path="/users")
-    public @ResponseBody ResponseEntity<?> addNewUser(@RequestBody User newUser) {
+    public @ResponseBody ResponseEntity<EntityModel<User>> addNewUser(@RequestBody User newUser) {
 
         EntityModel<User> model = userModelAssembler.toModel(userRepository.save(newUser));
 
@@ -60,7 +60,9 @@ public class DatabaseController {
     }
 
     @DeleteMapping(path = "/users/{id}")
-    public @ResponseBody ResponseEntity<?> deleteUser(@PathVariable String id){
+    public @ResponseBody ResponseEntity<Object> deleteUser(@PathVariable String id){
+        //TODO: have to test this
+
         User u = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
         //u.setFollowedRunners(null);
         userRepository.save(u);
@@ -70,7 +72,7 @@ public class DatabaseController {
 
     //TODO: kolla upp här, ska man kunna uppdatera ID?
     @PutMapping(path = "/users/{id}")
-    public @ResponseBody ResponseEntity<?> updateUser(@RequestBody User updateToUser, @PathVariable String id){
+    public @ResponseBody ResponseEntity<EntityModel<User>> updateUser(@RequestBody User updateToUser, @PathVariable String id){
         User u = userRepository.findById(id)
                 .map(user -> {
                     user.setName(updateToUser.getName());
@@ -82,8 +84,9 @@ public class DatabaseController {
         EntityModel<User> model = userModelAssembler.toModel(u);
 
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
-
     }
+
+    //TODO: Uppdatera användarnamn
 
     // RUNNER ---------------------------------------------------------------------------------------------------------
 
@@ -106,27 +109,32 @@ public class DatabaseController {
         return runnerModelAssembler.toModel(runner);
     }
 
-   //TODO: delete runner?
+    //TODO: delete runner?
+    //TODO: Uppdatera löpares egna namn?
 
 
     // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
-
     @PutMapping(path= "/users/{userId}/followed-runners/{runnerPatchNumber}")
     public @ResponseBody ResponseEntity<EntityModel<UserFollowedRunner>> addRunnerToUser(@PathVariable String userId, @PathVariable Integer runnerPatchNumber, @RequestParam String name){
-        User u = userRepository.findById(userId).orElseThrow(() -> new IdNotFoundException(userId));
-        Runner r = runnerRepository.findById(runnerPatchNumber).orElseThrow(() -> new IdNotFoundException(runnerPatchNumber.toString()));
-        UserFollowedRunner ufr = ufrRepository.save(new UserFollowedRunner(u, r, name));
+        UserFollowedRunner ufr = ufrRepository.findByUser_UserIdAndRunner_PatchNumber(userId, runnerPatchNumber)
+                .map(follow -> {
+                    follow.setUserSetRunnerName(name);
+                    return ufrRepository.save(follow);
+                }).orElseGet(() -> {
+                    User u = userRepository.findById(userId).orElseThrow(() -> new IdNotFoundException(userId));
+                    Runner r = runnerRepository.findById(runnerPatchNumber).orElseThrow(() -> new IdNotFoundException(runnerPatchNumber.toString()));
+                    return ufrRepository.save(new UserFollowedRunner(u, r, name));
+                });
         EntityModel<UserFollowedRunner> model = ufrModelAssembler.toModel(ufr);
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
     }
 
     @GetMapping(path = "users/{userId}/followed-runners/{runnerPatchNumber}")
-    public @ResponseBody EntityModel<UserFollowedRunner> getFollowedRunner(@PathVariable String userId, @PathVariable Integer runnerPatchNumber){
+    public @ResponseBody ResponseEntity<EntityModel<UserFollowedRunner>> getFollowedRunner(@PathVariable String userId, @PathVariable Integer runnerPatchNumber){
         UserFollowedRunner ufr = ufrRepository.findByUser_UserIdAndRunner_PatchNumber(userId, runnerPatchNumber).orElseThrow(() -> new NoFoundFollowException(userId, runnerPatchNumber));
-        return ufrModelAssembler.toModel(ufr);
-    }
 
-    //TODO: update follow, name?
+        return ResponseEntity.ok(ufrModelAssembler.toModel(ufr));
+    }
 
     @GetMapping(path = "users/{id}/followed-runners")
     public @ResponseBody CollectionModel<EntityModel<UserFollowedRunner>> getRunnersFollowedByUser(@PathVariable String id){
@@ -140,7 +148,14 @@ public class DatabaseController {
         return CollectionModel.of(userModels);
     }
 
-    //TODO: delete follow
+    @DeleteMapping(path = "users/{userId}/followed-runners/{patchNumber}")
+    public @ResponseBody ResponseEntity<String> deleteFollow(@PathVariable String userId, @PathVariable Integer patchNumber){
+        return ufrRepository.findByUser_UserIdAndRunner_PatchNumber(userId, patchNumber)
+                .map(follow -> {
+                    ufrRepository.delete(follow);
+                    return ResponseEntity.ok("The user " + userId + " no longer follows runner with patch " + patchNumber);
+                }).orElseThrow(() -> new NoFoundFollowException(userId, patchNumber));
+    }
 
 
 }
