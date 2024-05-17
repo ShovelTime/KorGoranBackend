@@ -29,5 +29,5 @@ target/
 
 serviceAccountKey.json
 private
-korgoran-21e1a-firebase-adminsdk*.json
+#korgoran-21e1a-firebase-adminsdk*.json
 application-local.properties
