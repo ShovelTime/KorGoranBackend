@@ -49,7 +49,7 @@ class AuthApplicationTests {
     @BeforeAll
     public void startServer() throws IOException {
         try {
-            AuthApplication.startFirebaseApp();
+            authController.startFirebaseApp();
         }
         catch (Exception e) {
             fail("Could not start Firebase app");

@@ -1,19 +1,33 @@
 package se.korgoran.auth;
 
+import com.google.auth.oauth2.GoogleCredentials;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
+import javax.annotation.PostConstruct;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 
 @RestController
 @RequestMapping("/")
 
 public class AuthController {
 
-    public AuthController() throws IOException {
-        AuthApplication.startFirebaseApp();
+    @Value("${firebase.password}")
+    private String firebaseJSON;
+
+    @PostConstruct
+    public void startFirebaseApp() throws IOException {
+        System.out.println(firebaseJSON.charAt(0));
+        InputStream serviceAccount = new ByteArrayInputStream(firebaseJSON.getBytes());
+        FirebaseOptions options = new FirebaseOptions.Builder().setCredentials(GoogleCredentials.fromStream(serviceAccount)).build();
+        FirebaseApp.initializeApp(options);
     }
 
     @GetMapping("/")
