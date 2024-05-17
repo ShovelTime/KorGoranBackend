@@ -14,6 +14,6 @@ public class IdNotFoundAdvice {
     @ExceptionHandler(IdNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String idNotFoundHandler(IdNotFoundException ex){
-        return "WOOPSIE!! " + ex.getMessage();
+        return ex.getMessage();
     }
 }

@@ -20,7 +20,9 @@ public class User {
     @Column(name = "name")
     private String name;
 
-    @JsonIgnore
+    //TODO: IS the Json-annotations needed? Is the "runners" set needed? What's really going on here?
+    //Implement a "print" function that prints when user is saved, or a followed runner is added. Do the same with runner
+    //@JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserFollowedRunner> runners = new HashSet<>();
 
@@ -49,18 +51,6 @@ public class User {
         this.name = name;
     }
 
-
-    public void removeFollowedRunner(Runner toRemove){
-        for (Iterator<UserFollowedRunner> it = runners.iterator(); it.hasNext();){
-            UserFollowedRunner follow = it.next();
-            if (follow.getUser().equals(this) && follow.getRunner().equals(toRemove)) {
-                it.remove();
-                follow.getRunner().getUsers().remove(follow);
-                follow.setUser(null);
-                follow.setRunner(null);
-            }
-        }
-    }
 
     @Override
     public boolean equals(Object o) {

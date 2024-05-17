@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 /** Assembles a user-object into an EntityModel representation to be used in RESTful communication**/
 @Component
 public class UserModelAssembler implements RepresentationModelAssembler<User, EntityModel<User>> {
+
     @Override
     public EntityModel<User> toModel(User user) {
         return EntityModel.of(user,
@@ -16,5 +17,7 @@ public class UserModelAssembler implements RepresentationModelAssembler<User, En
                 linkTo(methodOn(DatabaseController.class).getAllUsers()).withRel("All users")
         );
     }
+
+
 
 }

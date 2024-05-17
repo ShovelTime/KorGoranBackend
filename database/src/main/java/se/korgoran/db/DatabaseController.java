@@ -1,4 +1,5 @@
 package se.korgoran.db;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -9,20 +10,22 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 import java.util.List;
 
 
-
-//https://spring.io/guides/tutorials/rest
-
 @Controller
 @RequestMapping(path="/db")
 public class DatabaseController {
+
+    //TODO: vilket tillvägagångsätt ska användas, ta emot requests med objekt i body:n eller i URL?
 
     private final UserRepository userRepository;
     private final RunnerRepository runnerRepository;
 
     private final UserFollowedRunnerRepository ufrRepository;
-    private final UserModelAssembler userModelAssembler;
-    private final RunnerModelAssembler runnerModelAssembler;
-    private final UserFollowedRunnerModelAssembler ufrModelAssembler;
+
+    private UserModelAssembler userModelAssembler;
+    @Autowired
+    private RunnerModelAssembler runnerModelAssembler;
+    @Autowired
+    private UserFollowedRunnerModelAssembler ufrModelAssembler;
 
     DatabaseController(UserRepository userRepository, RunnerRepository runnerRepository, UserFollowedRunnerRepository ufrRepository, UserModelAssembler userModelAssembler, RunnerModelAssembler runnerModelAssembler, UserFollowedRunnerModelAssembler ufrModelAssembler){
         this.userRepository = userRepository;
@@ -45,26 +48,20 @@ public class DatabaseController {
 
     @GetMapping(path="/users")
     public @ResponseBody CollectionModel<EntityModel<User>> getAllUsers(){
-
         List<EntityModel<User>> users = userRepository.findAll().stream().map(userModelAssembler::toModel).toList();
-
         return CollectionModel.of(users, linkTo(methodOn(DatabaseController.class).getAllUsers()).withSelfRel());
     }
 
     @GetMapping(path="/users/{id}")
-    public @ResponseBody EntityModel<User> findUserByID(@PathVariable String id) {
+    public @ResponseBody ResponseEntity<EntityModel<User>> findUserByID(@PathVariable String id) {
         User user = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
-
-        //RESTful linking
-        return userModelAssembler.toModel(user);
+        return ResponseEntity.ok(userModelAssembler.toModel(user));
     }
 
     @DeleteMapping(path = "/users/{id}")
     public @ResponseBody ResponseEntity<Object> deleteUser(@PathVariable String id){
-        //TODO: have to test this
-
+        //TODO: Implement better response, see followedrunnerdelete response
         User u = userRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id));
-        //u.setFollowedRunners(null);
         userRepository.save(u);
         userRepository.deleteById(id);
         return ResponseEntity.noContent().build();
@@ -86,7 +83,6 @@ public class DatabaseController {
         return ResponseEntity.created(model.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(model);
     }
 
-    //TODO: Uppdatera användarnamn
 
     // RUNNER ---------------------------------------------------------------------------------------------------------
 
@@ -104,13 +100,23 @@ public class DatabaseController {
     }
 
     @GetMapping(path="/runners/{id}")
-    public @ResponseBody EntityModel<Runner> findRunnerByID(@PathVariable Integer id) {
+    public @ResponseBody ResponseEntity<EntityModel<Runner>> findRunnerByID(@PathVariable Integer id) {
         Runner runner = runnerRepository.findById(id).orElseThrow(() -> new IdNotFoundException(id.toString()));
-        return runnerModelAssembler.toModel(runner);
+        return ResponseEntity.ok(runnerModelAssembler.toModel(runner));
     }
 
+    @PutMapping(path = "/runners/{id}")
+    public @ResponseBody ResponseEntity<EntityModel<Runner>> updateRunnerOwnName(@PathVariable Integer id, @RequestParam String newName) {
+        Runner r = runnerRepository.findById(id).map(runner -> {
+            runner.setName(newName);
+            return runnerRepository.save(runner);
+        }).orElseThrow(() -> new IdNotFoundException(id.toString()));
+
+        return ResponseEntity.ok(runnerModelAssembler.toModel(r));
+
+    }
     //TODO: delete runner?
-    //TODO: Uppdatera löpares egna namn?
+
 
 
     // USER & RUNNERS ---------------------------------------------------------------------------------------------------------
