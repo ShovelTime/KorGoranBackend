@@ -26,21 +26,23 @@ import java.util.stream.Stream;
 
 public class AuthController {
 
-    @Value("${firebase.password}")
-    private String key;
+//    @Value("${firebase.password}")
+//    private String key;
+//
 
-    @PostConstruct
-    public void startFirebaseApp() throws IOException, URISyntaxException {
-        Path path = Path.of(AuthController.class.getResource("key/korgoran-21e1a-firebase-adminsdk-cwa4t-a6b8840a20.json").toURI());
-        try (Stream<String> lines = Files.lines(path)) {
-            String firebaseJson = lines.reduce("", (s1, s2) -> s1 + s2);
-//            String parsedKey = key.contains("\n") ? key : key;
-            firebaseJson = firebaseJson.replace("\"private_key\": \"\"", "\"private_key\": \"" + key + "\"");
-            InputStream serviceAccount = new ByteArrayInputStream(firebaseJson.getBytes());
-            FirebaseOptions options = new FirebaseOptions.Builder().setCredentials(GoogleCredentials.fromStream(serviceAccount)).build();
-            FirebaseApp.initializeApp(options);
-        }
-    }
+
+//    @PostConstruct
+//    public void startFirebaseApp() throws IOException, URISyntaxException {
+//        Path path = Path.of(AuthController.class.getResource("key/korgoran-21e1a-firebase-adminsdk-cwa4t-a6b8840a20.json").toURI());
+//        try (Stream<String> lines = Files.lines(path)) {
+//            String firebaseJson = lines.reduce("", (s1, s2) -> s1 + s2);
+////            String parsedKey = key.contains("\n") ? key : key;
+//            firebaseJson = firebaseJson.replace("\"private_key\": \"\"", "\"private_key\": \"" + key + "\"");
+//            InputStream serviceAccount = new ByteArrayInputStream(firebaseJson.getBytes());
+//            FirebaseOptions options = new FirebaseOptions.Builder().setCredentials(GoogleCredentials.fromStream(serviceAccount)).build();
+//            FirebaseApp.initializeApp(options);
+//        }
+//    }
 
 //    private String parseKey(String key) {
 //        String modifiedKey = key.replace("-----BEGIN PRIVATE KEY-----", "");
