@@ -47,14 +47,7 @@ class AuthApplicationTests {
     private AuthController authController;
 
     @BeforeAll
-    public void startServer() throws IOException {
-        try {
-            authController.startFirebaseApp();
-        }
-        catch (Exception e) {
-            fail("Could not start Firebase app");
-
-        }
+    public void startServer() {
         mockServerConfig = new MockServerConfig();
         mockServerConfig.registerAuthTokenEndPoint();
     }
