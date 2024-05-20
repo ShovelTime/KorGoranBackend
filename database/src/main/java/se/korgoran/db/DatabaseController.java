@@ -16,25 +16,21 @@ public class DatabaseController {
 
     //TODO: vilket tillvägagångsätt ska användas, ta emot requests med objekt i body:n eller i URL?
 
+    @Autowired
     private final UserRepository userRepository;
+    @Autowired
     private final RunnerRepository runnerRepository;
 
+    @Autowired
     private final UserFollowedRunnerRepository ufrRepository;
 
+    @Autowired
     private UserModelAssembler userModelAssembler;
     @Autowired
     private RunnerModelAssembler runnerModelAssembler;
     @Autowired
     private UserFollowedRunnerModelAssembler ufrModelAssembler;
 
-    DatabaseController(UserRepository userRepository, RunnerRepository runnerRepository, UserFollowedRunnerRepository ufrRepository, UserModelAssembler userModelAssembler, RunnerModelAssembler runnerModelAssembler, UserFollowedRunnerModelAssembler ufrModelAssembler){
-        this.userRepository = userRepository;
-        this.runnerRepository = runnerRepository;
-        this.ufrRepository = ufrRepository;
-        this.userModelAssembler = userModelAssembler;
-        this.runnerModelAssembler = runnerModelAssembler;
-        this.ufrModelAssembler = ufrModelAssembler;
-    }
 
     // USER ---------------------------------------------------------------------------------------------------
     @PostMapping(path="/users")
