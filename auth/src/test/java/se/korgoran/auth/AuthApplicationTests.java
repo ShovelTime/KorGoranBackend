@@ -66,9 +66,6 @@ class AuthApplicationTests {
 
     @Test
     void invalidTokenReturnsUserIsInvalid() throws Exception {
-        JSONObject request = new JSONObject();
-        request.put("JWT", "INVALID_TOKEN");
-
         MockHttpServletRequestBuilder requestBuilder = get("/user/INVALID_TOKEN");
 
         mockMvc.perform(requestBuilder)
