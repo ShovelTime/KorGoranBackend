@@ -16,7 +16,7 @@ import java.io.*;
 public class AuthApplication extends SpringBootServletInitializer {
 
     @Value("${FIREBASE_PKEY}")
-    public String json;
+    private String json;
 
     public static void main(String[] args) throws IOException {
         SpringApplication.run(AuthApplication.class, args);
