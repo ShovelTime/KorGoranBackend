@@ -30,7 +30,7 @@ public class MockServerConfig {
                 .when(
                         request()
                                 .withMethod("GET")
-                                .withPath("/")
+                                .withPath("/user/INVALID_TOKEN")
                                 .withBody(request.toString()),
                         exactly(1)
                 )
