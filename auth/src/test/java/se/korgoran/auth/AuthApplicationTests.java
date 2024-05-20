@@ -69,7 +69,7 @@ class AuthApplicationTests {
         JSONObject request = new JSONObject();
         request.put("JWT", "INVALID_TOKEN");
 
-        MockHttpServletRequestBuilder requestBuilder = get("/user/INVALID_TOKEN");
+        MockHttpServletRequestBuilder requestBuilder = get("/user/INVALID_TOKE");
 
         mockMvc.perform(requestBuilder)
         .andDo(print())
