@@ -3,6 +3,8 @@ package se.korgoran.auth;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
 import org.json.JSONObject;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,6 +17,16 @@ public class AuthController {
         JSONObject response = new JSONObject();
         response.put("isValid", isValidUser(jwtToken));
         return response.toString();
+    }
+
+    @DeleteMapping("/user/{jwtToken}")
+    public ResponseEntity<?> delete(@PathVariable String jwtToken) throws BadRequestException {
+        if(!isValidUser(jwtToken)) {
+            return new ResponseEntity<>("Unauthorized", HttpStatus.UNAUTHORIZED);
+        }
+        JSONObject response = new JSONObject();
+        return new ResponseEntity<>("", HttpStatus.OK);
+
     }
 
     private boolean isValidUser(String authToken) {
