@@ -20,26 +20,24 @@ public class MockServerConfig {
     }
 
     public void registerAuthTokenEndPoint() {
-
-        String validTokenPath = "/VALID_TOKEN";
-
         JSONObject body = new JSONObject();
-        body.put("aud", "123"); // This should be the same as korgoranClientId
-        body.put("sub", "1234567890"); // This can be set to any value as long as the sub id is present
-        body.put("email", "test@korgoran.se");
+        body.put("isValid", false);
+
+        JSONObject request = new JSONObject();
+        request.put("JWT", "INVALID_TOKEN");
 
         mockServerClient
                 .when(
                         request()
                                 .withMethod("GET")
-                                .withPath("/"),
+                                .withPath("/")
+                                .withBody(request.toString()),
                         exactly(1)
                 )
                 .respond(
                         response()
                                 .withStatusCode(200)
                                 .withBody(body.toString())
-
                 );
     }
 
