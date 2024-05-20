@@ -29,6 +29,10 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
     }
 
     public boolean registerCheckpointID(int checkpoint) {
+        if (checkpoint < 0)
+        {
+            return false;
+        }
         checkpointID = checkpoint;
         return true;
     }
@@ -44,14 +48,14 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
     public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
 
         int num = Integer.parseInt((String) message.getPayload());
-
-        if (num < 0) return; // no negative numbers >:(
-        if (checkpointID < 0) {
+        int oldCheckpointID = checkpointID;
+        if(!registerCheckpointID(num)) return; //dont allow it to set a negative checkpoint number.
+        if (oldCheckpointID < 0) {
             screenID = manager.registerScreenConnection(this, num);
         } else {
             manager.swapCheckpointRegistration(this, checkpointID, num);
         }
-        checkpointID = num;
+
         this.send(manager.getLatestPicture());
 
     }

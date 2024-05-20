@@ -25,7 +25,7 @@ import java.io.*;
 @RequestMapping("/")
 public class CameraApplication extends SpringBootServletInitializer {
 
-    private static File img = null;
+    private static File img;
     public static void main(String[] args) {
         SpringApplication.run(CameraApplication.class, args);
     }
