@@ -16,6 +16,8 @@
     <modules>
         <module>echo</module>
         <module>main</module>
+        <module>camera</module>
+        <module>screen-queue</module>
         <module>auth</module>
     </modules>
     <properties>
