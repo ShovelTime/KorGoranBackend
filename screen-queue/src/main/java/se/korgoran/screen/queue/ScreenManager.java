@@ -51,19 +51,15 @@ public class ScreenManager implements WebSocketConfigurer {
 
     }
 
-    public DBPicture getLatestPicture()
-    {
-        if(latestPicture == null)
-        {
+    public DBPicture getLatestPicture() {
+        if (latestPicture == null) {
             latestPicture = this.getImageFromDatabase(new DBPicture(67));
         }
         return latestPicture;
     }
 
-    public int registerScreenConnection(ScreenQueueWebsocketHandler conn, int checkpointNumber)
-    {
-        if(!screenConnections.contains(conn))
-        {
+    public int registerScreenConnection(ScreenQueueWebsocketHandler conn, int checkpointNumber) {
+        if (!screenConnections.contains(conn)) {
             List<ScreenQueueWebsocketHandler> connections = screenCheckpointConnection.getOrDefault(checkpointNumber, new ArrayList<>());
             connections.add(conn);
             screenCheckpointConnection.putIfAbsent(checkpointNumber, connections);
@@ -72,10 +68,9 @@ public class ScreenManager implements WebSocketConfigurer {
         return screenConnections.indexOf(conn);
     }
 
-    public void swapCheckpointRegistration(ScreenQueueWebsocketHandler conn, int oldCheckpoint, int newCheckpoint)
-    {
+    public void swapCheckpointRegistration(ScreenQueueWebsocketHandler conn, int oldCheckpoint, int newCheckpoint) {
         List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.get(oldCheckpoint);
-        if(list == null) throw new NoSuchElementException();
+        if (list == null) throw new NoSuchElementException();
         list.remove(conn);
         List<ScreenQueueWebsocketHandler> newList = screenCheckpointConnection.getOrDefault(newCheckpoint, new ArrayList<>());
         newList.add(conn);
@@ -84,8 +79,7 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @NonNull
-    public void removeScreen(ScreenQueueWebsocketHandler conn, int checkpoint)
-    {
+    public void removeScreen(ScreenQueueWebsocketHandler conn, int checkpoint) {
         screenConnections.remove(conn);
         List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.getOrDefault(checkpoint, new ArrayList<>());
         list.remove(conn);
@@ -94,17 +88,16 @@ public class ScreenManager implements WebSocketConfigurer {
 
     @GetMapping("/{checkpointID}")
     public String serveImage(HttpServletResponse response, @PathVariable int checkpointID, Model model) throws IOException {
-        if(checkpointID < 0)
-        {
+        if (checkpointID < 0) {
             response.sendError(HttpStatus.BAD_REQUEST.value(), "Checkpoint ID cannot be negative!");
             return null;
         }
         model.addAttribute("checkpoint", checkpointID);
         return "screen-template";
     }
+
     @GetMapping("/user/{userID}")
-    public ResponseEntity<Resource> getImageOfUser(@PathVariable String userID)
-    {
+    public ResponseEntity<Resource> getImageOfUser(@PathVariable String userID) {
         Example<DBPicture> matcher = Example.of(new DBPicture(userID), ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
 
@@ -112,9 +105,9 @@ public class ScreenManager implements WebSocketConfigurer {
 
 
     }
+
     @GetMapping("/runner/{runnerID}")
-    public ResponseEntity<Resource> getImageOfRunner(@PathVariable int runnerID)
-    {
+    public ResponseEntity<Resource> getImageOfRunner(@PathVariable int runnerID) {
 
         Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
@@ -122,15 +115,14 @@ public class ScreenManager implements WebSocketConfigurer {
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType()).body(new ByteArrayResource(result.getImageData()));
     }
 
-    public DBPicture getImageFromDatabase(DBPicture matcherPattern)
-    {
+    public DBPicture getImageFromDatabase(DBPicture matcherPattern) {
         Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
         return result;
     }
+
     @GetMapping("/")
-    public String serveImage()
-    {
+    public String serveImage() {
         return "upload";
     }
 
@@ -141,13 +133,14 @@ public class ScreenManager implements WebSocketConfigurer {
         pictureRepository.save(picture);
 
     }
+
     @PostMapping(value = "/uploadImage", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     public @ResponseBody void uploadImage(@RequestPart String userID, @RequestPart String runnerID, @RequestPart MultipartFile image) throws IOException {
 
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, image.getBytes(), image.getContentType());
         pictureRepository.save(picture);
         latestPicture = picture;
-        for (ScreenQueueWebsocketHandler session: screenConnections) {
+        for (ScreenQueueWebsocketHandler session : screenConnections) {
             session.send(picture);
 
         }

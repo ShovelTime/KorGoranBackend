@@ -8,21 +8,18 @@ import jakarta.persistence.*;
 public class DBPicture {
 
 
-
-    public DBPicture(Integer runnerID, String userID, byte[] imageData, String imageType)
-    {
+    public DBPicture(Integer runnerID, String userID, byte[] imageData, String imageType) {
         this.runnerID = runnerID;
         this.userID = userID;
         this.imageData = imageData;
         this.imageType = imageType;
     }
 
-    public DBPicture(Integer runnerID)
-    {
+    public DBPicture(Integer runnerID) {
         this.runnerID = runnerID;
     }
-    public DBPicture(String userID)
-    {
+
+    public DBPicture(String userID) {
         this.userID = userID;
     }
 

@@ -19,14 +19,13 @@ public class ScreenQueueWebsocketHandlerAutowiredBeanFactory implements Autowire
 
     ScreenManager manager;
 
-    public ScreenQueueWebsocketHandlerAutowiredBeanFactory(ScreenManager mngr)
-    {
+    public ScreenQueueWebsocketHandlerAutowiredBeanFactory(ScreenManager mngr) {
         manager = mngr;
     }
+
     @Override
     public <T> T createBean(Class<T> beanClass) throws BeansException {
-        if(beanClass != this.BEAN_CLASS)
-        {
+        if (beanClass != this.BEAN_CLASS) {
             return null;
         }
 

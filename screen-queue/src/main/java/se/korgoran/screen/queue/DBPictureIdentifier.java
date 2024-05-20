@@ -7,16 +7,15 @@ import java.util.Objects;
 
 public class DBPictureIdentifier implements Serializable {
 
-    public DBPictureIdentifier(Integer runnerID, String userID)
-    {
+    public DBPictureIdentifier(Integer runnerID, String userID) {
         this.runnerID = runnerID;
         this.userID = userID;
     }
 
-    public DBPictureIdentifier()
-    {
+    public DBPictureIdentifier() {
 
     }
+
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long pictureID;
 

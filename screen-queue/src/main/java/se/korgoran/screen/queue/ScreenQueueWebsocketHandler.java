@@ -18,19 +18,17 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
         this.manager = manager;
     }
 
-    public boolean send(DBPicture picture) throws IOException
-    {
-        if(webSocketSession == null) throw new IOException("Websocket session is unavailable!");
-        if(!webSocketSession.isOpen()) throw new IOException("Websocket connection is not open!");
-        String res =  "data:" + picture.getImageType() + ";base64," + Base64.getEncoder().encodeToString(picture.getImageData());
+    public boolean send(DBPicture picture) throws IOException {
+        if (webSocketSession == null) throw new IOException("Websocket session is unavailable!");
+        if (!webSocketSession.isOpen()) throw new IOException("Websocket connection is not open!");
+        String res = "data:" + picture.getImageType() + ";base64," + Base64.getEncoder().encodeToString(picture.getImageData());
         TextMessage msg = new TextMessage(res.getBytes());
         webSocketSession.sendMessage(msg);
         return true;
 
     }
 
-    public boolean registerCheckpointID(int checkpoint)
-    {
+    public boolean registerCheckpointID(int checkpoint) {
         checkpointID = checkpoint;
         return true;
     }
@@ -45,15 +43,12 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
     @Override
     public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
 
-        int num =  Integer.parseInt((String) message.getPayload());
+        int num = Integer.parseInt((String) message.getPayload());
 
-        if(num < 0) return; // no negative numbers >:(
-        if(checkpointID < 0)
-        {
+        if (num < 0) return; // no negative numbers >:(
+        if (checkpointID < 0) {
             screenID = manager.registerScreenConnection(this, num);
-        }
-        else
-        {
+        } else {
             manager.swapCheckpointRegistration(this, checkpointID, num);
         }
         checkpointID = num;
