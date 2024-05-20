@@ -4,10 +4,7 @@ import com.google.gson.Gson;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.crossstore.ChangeSetPersister;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.*;
@@ -35,6 +32,27 @@ public class RunnerTracker {
         {
             response.sendError(404);
             return null;
+        }
+    }
+
+    @PutMapping("/pretrack")
+    public void preTrack(HttpServletResponse response, @RequestBody int runnerID) throws IOException {
+        Runner runner = null;
+        if (registeredCallbacks.containsKey(runnerID)) {
+
+            runner = registeredCallbacks.keySet().stream().filter(r -> r.equals(runnerID)).findFirst().get();
+
+        }
+        else
+        {
+            Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
+            if (runnerSearch.isPresent()) {
+                runner = runnerSearch.get();
+            }
+            else {
+                response.sendError(404);
+                return;
+            }
         }
 
 
