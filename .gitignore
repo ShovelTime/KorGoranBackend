@@ -23,9 +23,13 @@
 hs_err_pid*
 replay_pid*
 
+# Kristian SonarLint stuff
+*.iml
 
 .idea/
 target/
 
 serviceAccountKey.json
 private
+#korgoran-21e1a-firebase-adminsdk*.json
+application-local.properties
