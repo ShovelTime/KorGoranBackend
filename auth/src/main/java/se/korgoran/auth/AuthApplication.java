@@ -24,8 +24,11 @@ public class AuthApplication extends SpringBootServletInitializer {
 
     @EventListener(ApplicationReadyEvent.class)
     public void loadFirebase() throws IOException {
-        ByteArrayInputStream serviceAccount = new ByteArrayInputStream(json.getBytes());
-        FirebaseOptions options = new FirebaseOptions.Builder().setCredentials(GoogleCredentials.fromStream(serviceAccount)).build();
-        FirebaseApp.initializeApp(options);
+
+        if(FirebaseApp.getApps().isEmpty()){
+            ByteArrayInputStream serviceAccount = new ByteArrayInputStream(json.getBytes());
+            FirebaseOptions options = new FirebaseOptions.Builder().setCredentials(GoogleCredentials.fromStream(serviceAccount)).build();
+            FirebaseApp.initializeApp(options);
+        }
     }
 }
