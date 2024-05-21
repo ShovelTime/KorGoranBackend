@@ -1,7 +1,9 @@
 package se.korgoran.auth;
 
+import com.google.firebase.ErrorCode;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
 import jakarta.servlet.http.HttpServletResponse;
 import org.json.JSONObject;
@@ -19,23 +21,18 @@ public class AuthController {
 
     @GetMapping("/user/{jwtToken}")
     public ResponseEntity<String> get(@PathVariable String jwtToken) {
-        JSONObject response = new JSONObject();
-        boolean userIsValid = isValidUser(jwtToken);
-        if(!userIsValid){
+
+        FirebaseToken firebaseToken;
+        try {
+            firebaseToken = FirebaseAuth.getInstance().verifyIdToken(jwtToken);
+        }catch (FirebaseAuthException e){
             return ResponseEntity.status(HttpServletResponse.SC_UNAUTHORIZED).build();
         }
+
+        JSONObject response = new JSONObject();
         response.put("isValid",true);
         response.put("key",this.key);
+        response.put("userId",firebaseToken.getUid());
         return ResponseEntity.ok(response.toString());
-    }
-
-    private boolean isValidUser(String authToken) {
-        try {
-            FirebaseToken firebaseToken = FirebaseAuth.getInstance().verifyIdToken(authToken);
-            return firebaseToken.getClaims().get("aud").toString().equals("korgoran-21e1a");
-        } catch (Exception e) {
-            System.out.println("Error: " + e.getMessage());
-        }
-        return false;
     }
 }
