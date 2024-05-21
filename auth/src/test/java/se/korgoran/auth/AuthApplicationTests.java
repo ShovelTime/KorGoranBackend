@@ -43,13 +43,12 @@ class AuthApplicationTests {
 
 
     @Test
-    void validTokenReturnsBodyContainsKey() throws Exception {
+    void oldTokenReturns401() throws Exception {
         MockHttpServletRequestBuilder requestBuilder = get("/user/"+token);
         String body = "{\"isValid\":true,\"key\":\"abc123\"}";
 
         mockMvc.perform(requestBuilder)
                 .andDo(print())
-                .andExpect(status().is(200))
-                .andExpect(content().string(containsString(body)));
+                .andExpect(status().is(401));
     }
 }

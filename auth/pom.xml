@@ -121,7 +121,6 @@
         <maven.compiler.target>21</maven.compiler.target>
         <spring-boot.build-image.imageName>com.server/example/database</spring-boot.build-image.imageName>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <backend.password>${env.AUTH_KEY}</backend.password>
 
     </properties>
 

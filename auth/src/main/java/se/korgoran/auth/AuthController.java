@@ -1,7 +1,5 @@
 package se.korgoran.auth;
 
-import com.google.firebase.ErrorCode;
-import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
@@ -13,10 +11,9 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/")
-
 public class AuthController {
 
-    @Value("${backend.password}")
+    @Value("${AUTH_KEY}")
     private String key;
 
     @GetMapping("/user/{jwtToken}")
