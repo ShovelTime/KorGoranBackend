@@ -1,0 +1,18 @@
+package se.korgoran.db;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+@ControllerAdvice
+public class AlreadyCreatedAdvice {
+
+    @ResponseBody
+    @ExceptionHandler(AlreadyCreatedException.class)
+    @ResponseStatus(HttpStatus.SEE_OTHER)
+    String alreadyCreatedHandler(AlreadyCreatedException ex){
+        return ex.getMessage();
+    }
+}
