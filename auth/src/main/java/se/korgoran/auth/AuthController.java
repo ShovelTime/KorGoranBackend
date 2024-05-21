@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 public class AuthController {
 
-    @Value("${BACKEND_KEY}")
+    @Value("${backend.password}")
     private String key;
 
     @GetMapping("/user/{jwtToken}")
