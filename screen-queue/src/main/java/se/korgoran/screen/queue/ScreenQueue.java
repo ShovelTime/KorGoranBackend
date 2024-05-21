@@ -6,7 +6,6 @@ import org.springframework.boot.web.servlet.support.SpringBootServletInitializer
 import org.springframework.web.bind.annotation.RequestMapping;
 
 
-@RequestMapping("/")
 @SpringBootApplication
 public class ScreenQueue extends SpringBootServletInitializer {
     public static void main(String[] args) {

@@ -58,6 +58,26 @@ public class RunnerTracker {
 
     }
 
+    public boolean track(Integer runnerID) throws NoSuchElementException
+    {
+        Runner runner = null;
+        if (registeredCallbacks.containsKey(runnerID)) {
+
+            runner = registeredCallbacks.keySet().stream().filter(r -> r.equals(runnerID)).findFirst().get();
+
+        }
+        else
+        {
+            Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
+            if (runnerSearch.isPresent()) {
+                runner = runnerSearch.get();
+            }
+            else {
+                throw new NoSuchElementException("Runner doesnt exist!");
+            }
+        }
+
+    }
 
 
 }

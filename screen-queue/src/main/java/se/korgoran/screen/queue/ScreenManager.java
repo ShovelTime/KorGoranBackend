@@ -4,6 +4,8 @@ package se.korgoran.screen.queue;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Example;
@@ -16,6 +18,7 @@ import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
@@ -24,10 +27,7 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 
 @RequestMapping("/screen")
@@ -38,10 +38,16 @@ public class ScreenManager implements WebSocketConfigurer {
 
     @Autowired
     private PictureRepository pictureRepository;
+
+    @Autowired
+    private Environment env;
     private DBPicture latestPicture;
     private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
     private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
+    private HashMap<Integer, String> trackedRunners;
 
+
+    @EventListener
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
@@ -96,7 +102,7 @@ public class ScreenManager implements WebSocketConfigurer {
         return "screen-template";
     }
 
-    @GetMapping("/user/{userID}")
+    @GetMapping("/images/{userID}")
     public ResponseEntity<Resource> getImageOfUser(@PathVariable String userID) {
         Example<DBPicture> matcher = Example.of(new DBPicture(userID), ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
@@ -106,8 +112,8 @@ public class ScreenManager implements WebSocketConfigurer {
 
     }
 
-    @GetMapping("/runner/{runnerID}")
-    public ResponseEntity<Resource> getImageOfRunner(@PathVariable int runnerID) {
+    @GetMapping("/images/{runnerID}")
+    public ResponseEntity<Resource> getImageOfRunner(@PathVariable int runnerID, @RequestHeader("Token") String token,) {
 
         Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
@@ -127,12 +133,33 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @PostMapping(value = "/uploadImage")
-    public @ResponseBody void uploadImage(@RequestParam String userID, @RequestParam int runnerID, @RequestParam MultipartFile image) throws IOException {
+    public @ResponseBody void uploadImage(HttpServletResponse response,
+                                          @RequestBody Map<String, String> body, @RequestHeader("Authorization") String pass) throws IOException {
 
-        DBPicture picture = new DBPicture(runnerID, userID, image.getBytes(), image.getContentType());
+        if (!pass.equals(env.getProperty("AUTH_KEY"))) {
+            response.sendError(404);
+            return;
+        }
+        String type = body.get("contentType");
+        String image = body.get("image");
+        String runnerID = body.get("runnerID");
+        String userID = body.get("userID");
+        if (runnerID == null || userID == null || type == null || image == null) {
+            response.sendError(HttpStatus.BAD_REQUEST.value());
+            return;
+        }
+        DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, Base64.getDecoder().decode(image), type);
         pictureRepository.save(picture);
+        runnerTrackerAddTrack(runnerID);
+
 
     }
+
+    private HttpStatus runnerTrackerAddTrack(String runnerID) {
+        RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
+        client.get().uri("https://localhost/", )
+    }
+
 
     @PostMapping(value = "/uploadImage", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     public @ResponseBody void uploadImage(@RequestPart String userID, @RequestPart String runnerID, @RequestPart MultipartFile image) throws IOException {
@@ -140,10 +167,5 @@ public class ScreenManager implements WebSocketConfigurer {
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, image.getBytes(), image.getContentType());
         pictureRepository.save(picture);
         latestPicture = picture;
-        for (ScreenQueueWebsocketHandler session : screenConnections) {
-            session.send(picture);
-
-        }
-
     }
 }
