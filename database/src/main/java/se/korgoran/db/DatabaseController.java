@@ -17,12 +17,12 @@ public class DatabaseController {
     //TODO: vilket tillvägagångsätt ska användas, ta emot requests med objekt i body:n eller i URL?
 
     @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
     @Autowired
-    private RunnerRepository runnerRepository;
+    private final RunnerRepository runnerRepository;
 
     @Autowired
-    private UserFollowedRunnerRepository ufrRepository;
+    private final UserFollowedRunnerRepository ufrRepository;
 
     @Autowired
     private UserModelAssembler userModelAssembler;
