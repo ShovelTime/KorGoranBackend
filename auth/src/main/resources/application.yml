@@ -1,2 +1,4 @@
 FIREBASE_PKEY:
-  @env.FIREBASE_PKEY@
+  '@env.FIREBASE_PKEY@'
+AUTH_KEY:
+  '@env.AUTH_KEY@'
