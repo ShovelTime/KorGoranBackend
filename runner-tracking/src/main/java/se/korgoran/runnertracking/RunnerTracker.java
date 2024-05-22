@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.util.*;
 
-@RequestMapping("/")
+@RequestMapping("/track")
 @RestController
 public class RunnerTracker {
 

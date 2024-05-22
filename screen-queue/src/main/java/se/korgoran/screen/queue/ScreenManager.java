@@ -2,6 +2,7 @@ package se.korgoran.screen.queue;
 
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
@@ -27,6 +28,7 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
 
 import java.io.IOException;
+import java.io.InvalidObjectException;
 import java.util.*;
 
 
@@ -44,7 +46,7 @@ public class ScreenManager implements WebSocketConfigurer {
     private DBPicture latestPicture;
     private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
     private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
-    private HashMap<Integer, String> trackedRunners;
+    private HashMap<Integer, List<String>> trackedRunners;
 
 
     @EventListener
@@ -113,19 +115,26 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/{runnerID}")
-    public ResponseEntity<Resource> getImageOfRunner(@PathVariable int runnerID, @RequestHeader("Token") String token,) {
+    public ResponseEntity<Resource> getImageOfRunner(HttpServletResponse response, @PathVariable int runnerID, @RequestHeader("Token") String token) throws IOException {
 
+        if(!verifyUser(token))
+        {
+            response.sendError(404);
+            return null;
+        }
         Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
 
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType()).body(new ByteArrayResource(result.getImageData()));
     }
 
+
     public DBPicture getImageFromDatabase(DBPicture matcherPattern) {
         Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
         return result;
     }
+
 
     @GetMapping("/")
     public String serveImage() {
@@ -150,14 +159,17 @@ public class ScreenManager implements WebSocketConfigurer {
         }
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, Base64.getDecoder().decode(image), type);
         pictureRepository.save(picture);
-        runnerTrackerAddTrack(runnerID);
+        runnerTrackerAddTrack(Integer.parseInt(runnerID), userID);
 
 
     }
 
-    private HttpStatus runnerTrackerAddTrack(String runnerID) {
+    private HttpStatus runnerTrackerAddTrack(Integer runnerID, String userID) {
+        if(trackedRunners.containsKey(runnerID)) return HttpStatus.ACCEPTED;
+        trackedRunners.put(runnerID, new ArrayList<>(userID))
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        client.get().uri("https://localhost/", )
+        client.get().uri("https://localhost/track/pretrack");
+
     }
 
 
@@ -167,5 +179,18 @@ public class ScreenManager implements WebSocketConfigurer {
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, image.getBytes(), image.getContentType());
         pictureRepository.save(picture);
         latestPicture = picture;
+    }
+
+    private boolean verifyUser(String userToken) throws InvalidObjectException {
+        RestClient defaultClient = RestClient.builder()
+                .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
+                .build();
+
+        RestClient.RequestHeadersUriSpec spec = defaultClient.get();
+        spec.uri("https://localhost/auth/user/{jwt}", userToken);
+        String result = spec.retrieve().body(String.class);
+        JSONObject valid = new JSONObject(result);
+        if(!valid.has("isValid")) throw new InvalidObjectException("JSON Format Invalid!");
+        return valid.getBoolean("isValid");
     }
 }
