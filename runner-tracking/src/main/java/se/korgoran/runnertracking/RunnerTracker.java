@@ -25,11 +25,11 @@ public class RunnerTracker {
 
     @Autowired
     private RunnerRepository runnerRepository;
-    Gson gson = new Gson();
     //Stinky constant, but need more info on this first.
     public static final int CHECKPOINT_COUNT = 4;
+    private RestTemplate restTemplate = new RestTemplate();
 
-    private HashMap<Runner, HashSet<String>> registeredCallbacks; //<RunnerID, List<ConnPaths>>
+    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<ConnPaths>>
 
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
