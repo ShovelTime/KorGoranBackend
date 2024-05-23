@@ -21,12 +21,12 @@ public class RunnerMessageWebsocketHandler extends TextWebSocketHandler {
     }
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
-        this.session = session
+        this.session = session;
 
     }
 
     @Override
-    public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {n;
+    public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
         String textmsg = (String) message.getPayload();
         JSONObject json = new JSONObject(textmsg);
         json.getString("runnerID");
