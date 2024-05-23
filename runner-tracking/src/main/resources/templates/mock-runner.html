@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+
+<form action="#" th:action="@{/track/mock}" method="post" enctype="multipart/form-data">
+    <p>Simulate a runner passing a checkpoint <br></p>
+    <label for="runner">Runner ID</label><input type="number" id="runner" name="runnerID" placeholder="runnerID">
+    <label for="checkpoint">Checkpoint ID</label><input type="number" id="checkpoint" name="checkpointID" placeholder="checkpointID">
+    <input type="submit">
+</form>
+</body>
+</html>

@@ -46,6 +46,40 @@ public class ScreenManager implements WebSocketConfigurer {
     private HashMap<Integer, List<String>> trackedRunners;
 
 
+//    @PostMapping("/displayImage/")
+//    public @ResponseBody String receiveData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID) throws IOException {
+//        // if trackedRunners.contains(runner)
+//        // if runner hasn'nt been shown an image
+//
+//        System.out.println("Received runnerID: " + runnerID + ", checkpointID: " + checkpointID);
+//
+//        // Get the first image associated with the runner
+//        Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
+//        List<DBPicture> results = pictureRepository.findAll(matcher);
+//        DBPicture result = results.get(0);
+//
+//        screenCheckpointConnection.get(checkpointID -1).get(0).send(result);
+//
+//        return "Data recieved";
+//    }
+
+    @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @ResponseBody
+    public void displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
+
+        // Get the first image associated with the runner
+        Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
+        List<DBPicture> results = pictureRepository.findAll(matcher);
+        DBPicture result = results.get(0);
+
+         screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(result);
+    }
+
+    @GetMapping("/mock")
+    public String mock() {
+        return "mock-runner";
+    }
+
     @EventListener
 
     @Override
@@ -58,7 +92,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     public DBPicture getLatestPicture() {
         if (latestPicture == null) {
-            latestPicture = this.getImageFromDatabase(new DBPicture(67));
+            latestPicture = this.getImageFromDatabase(new DBPicture(4));
         }
         return latestPicture;
     }
@@ -164,10 +198,10 @@ public class ScreenManager implements WebSocketConfigurer {
             DBPicture picture = result.get(i);
             pictureIDs[i] = picture.getPictureID();
         }
-        JSONObject returnObject = new JSONObject();
-        returnObject.put("ids", pictureIDs);
-        return ResponseEntity.ok(returnObject.toString());
+        Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
+        DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
 
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType()).body(new ByteArrayResource(result.getImageData()));
     }
 
 
@@ -201,7 +235,7 @@ public class ScreenManager implements WebSocketConfigurer {
         }
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, Base64.getDecoder().decode(image), type);
         pictureRepository.save(picture);
-        response.setStatus(runnerTrackerAddTrack(Integer.parseInt(runnerID), userID).value());
+        runnerTrackerAddTrack(Integer.parseInt(runnerID), userID);
 
 
     }
