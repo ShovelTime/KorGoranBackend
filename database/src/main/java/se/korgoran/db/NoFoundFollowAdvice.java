@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 public class NoFoundFollowAdvice {
     @ResponseBody
     @ExceptionHandler
-    @ResponseStatus(code = HttpStatus.NOT_FOUND)
+    @ResponseStatus(code = HttpStatus.NO_CONTENT)
     ResponseEntity<String> noFoundFollowHandler(NoFoundFollowException ex){
         return new ResponseEntity<>(ex.getMessage(), HttpStatus.NOT_FOUND);
     }
