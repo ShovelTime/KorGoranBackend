@@ -184,24 +184,19 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/id/{pictureId")
-    public @ResponseBody ResponseEntity<String> getPicture(@PathVariable long pictureId, @RequestHeader("Token") String token) throws IOException {
+    public @ResponseBody ResponseEntity<Resource> getPicture(@PathVariable long pictureId, @RequestHeader("Token") String token) throws IOException {
         String userID = verifyUser(token);
         if(userID == null)
         {
             return ResponseEntity.notFound().build();
         }
 
-        Example<DBPicture> matcher = Example.of(new DBPicture(pictureId, userID), ExampleMatcher.matchingAll());
-        List<DBPicture> result = pictureRepository.findAll(matcher);
-        long[] pictureIDs = new long[result.size()];
-        for (int i = 0; i < result.size(); i++) {
-            DBPicture picture = result.get(i);
-            pictureIDs[i] = picture.getPictureID();
-        }
-        Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
+        Example<DBPicture> matcher = Example.of(new DBPicture(pictureId, userID), ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
 
-        return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType()).body(new ByteArrayResource(result.getImageData()));
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType())
+                .header("runnerID", result.getRunnerID().toString())
+                .body(new ByteArrayResource(result.getImageData()));
     }
 
 
