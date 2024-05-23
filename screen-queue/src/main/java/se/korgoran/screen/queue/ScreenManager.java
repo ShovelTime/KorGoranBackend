@@ -20,8 +20,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
@@ -40,6 +40,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     @Autowired
     private PictureRepository pictureRepository;
+    private RestTemplate restTemplate;
 
     @Autowired
     private Environment env;
@@ -47,6 +48,14 @@ public class ScreenManager implements WebSocketConfigurer {
     private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
     private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
     private HashMap<Integer, List<String>> trackedRunners;
+
+    @PostMapping("/receiveData")
+    public String receiveData(@RequestPart Integer runnerID, @RequestPart Integer checkpointID) {
+        // if trackedRunners.contains(runner)
+
+
+        return "Data recieved";
+    }
 
 
     @EventListener

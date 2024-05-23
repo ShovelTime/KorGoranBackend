@@ -3,8 +3,8 @@ package se.korgoran.runnertracking;
 import com.google.gson.Gson;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.util.*;
@@ -18,8 +18,21 @@ public class RunnerTracker {
     Gson gson = new Gson();
     //Stinky constant, but need more info on this first.
     public static final int CHECKPOINT_COUNT = 4;
+    private RestTemplate restTemplate;
 
     private HashMap<Runner, List<String>> registeredCallbacks; //<RunnerID, List<ConnPaths>>
+
+
+    // Mock Runner passing a checkpoint
+    @PostMapping("/crossCheckpoint")
+    public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID) {
+        String screenManagerURL = "http://localhost:8081/screen/displayImage?runnerID=" + runnerID + "&checkpointID=" + checkpointID;
+
+        String response = restTemplate.postForObject(screenManagerURL, null, String.class);
+
+        return response;
+    }
+
 
     @GetMapping("/runner/{runnerID}")
     public String getRunner(HttpServletResponse response, @PathVariable("runnerID") int runnerID) throws IOException {
