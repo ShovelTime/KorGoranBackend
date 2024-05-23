@@ -11,8 +11,7 @@ import java.util.List;
 
 
 @Controller
-//@RequestMapping(path="/db")
-@RequestMapping("/")
+@RequestMapping(path="/db")
 public class DatabaseController {
 
     //TODO: vilket tillvägagångsätt ska användas, ta emot requests med objekt i body:n eller i URL?
