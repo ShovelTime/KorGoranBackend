@@ -58,6 +58,40 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
 
+//    @PostMapping("/displayImage/")
+//    public @ResponseBody String receiveData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID) throws IOException {
+//        // if trackedRunners.contains(runner)
+//        // if runner hasn'nt been shown an image
+//
+//        System.out.println("Received runnerID: " + runnerID + ", checkpointID: " + checkpointID);
+//
+//        // Get the first image associated with the runner
+//        Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
+//        List<DBPicture> results = pictureRepository.findAll(matcher);
+//        DBPicture result = results.get(0);
+//
+//        screenCheckpointConnection.get(checkpointID -1).get(0).send(result);
+//
+//        return "Data recieved";
+//    }
+
+    @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
+    @ResponseBody
+    public void displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
+
+        // Get the first image associated with the runner
+        Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
+        List<DBPicture> results = pictureRepository.findAll(matcher);
+        DBPicture result = results.get(0);
+
+         screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(result);
+    }
+
+    @GetMapping("/mock")
+    public String mock() {
+        return "mock-runner";
+    }
+
     @EventListener
 
     @Override
@@ -70,7 +104,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     public DBPicture getLatestPicture() {
         if (latestPicture == null) {
-            latestPicture = this.getImageFromDatabase(new DBPicture(67));
+            latestPicture = this.getImageFromDatabase(new DBPicture(4));
         }
         return latestPicture;
     }
@@ -150,6 +184,8 @@ public class ScreenManager implements WebSocketConfigurer {
         return "upload";
     }
 
+
+
     @PostMapping(value = "/uploadImage")
     public @ResponseBody void uploadImage(HttpServletResponse response,
                                           @RequestBody Map<String, String> body, @RequestHeader("Authorization") String pass) throws IOException {
@@ -175,10 +211,12 @@ public class ScreenManager implements WebSocketConfigurer {
 
     private HttpStatus runnerTrackerAddTrack(Integer runnerID, String userID) {
         if(trackedRunners.containsKey(runnerID)) return HttpStatus.ACCEPTED;
-        trackedRunners.put(runnerID, new ArrayList<>(userID))
+        List<String> list = new ArrayList<>();
+        list.add(userID);
+        trackedRunners.put(runnerID, list);
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
         client.get().uri("https://localhost/track/pretrack");
-
+return null;
     }
 
 
