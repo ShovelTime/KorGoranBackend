@@ -115,7 +115,7 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/{runnerID}")
-    public ResponseEntity<Resource> getImageOfRunner(HttpServletResponse response, @PathVariable int runnerID, @RequestHeader("Token") String token) throws IOException {
+    public ResponseEntity<String> getImageOfRunner(HttpServletResponse response, @PathVariable int runnerID, @RequestHeader("Token") String token) throws IOException {
 
         if(!verifyUser(token))
         {
@@ -123,9 +123,9 @@ public class ScreenManager implements WebSocketConfigurer {
             return null;
         }
         Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
-        DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
+        DBPicture result = pictureRepository.findAll(matcher)
 
-        return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType()).body(new ByteArrayResource(result.getImageData()));
+        //return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType()).body(new ByteArrayResource(result.getImageData()));
     }
 
 
