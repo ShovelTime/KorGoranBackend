@@ -5,14 +5,18 @@ import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
-import org.springframework.data.crossstore.ChangeSetPersister;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.ui.Model;
+import org.springframework.web.socket.config.annotation.EnableWebSocket;
+import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
+import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
+import se.korgoran.db.Runner;
 
 
 import java.io.IOException;
@@ -23,10 +27,15 @@ import java.util.*;
 //@RestController
 @Controller
 @Configuration
-public class RunnerTracker {
+@EnableWebSocket
+public class RunnerTracker implements WebSocketConfigurer {
 
     @Autowired
     private RunnerRepository runnerRepository;
+    
+
+    @Autowired
+    private Environment env;
     //Stinky constant, but need more info on this first.
     public static final int CHECKPOINT_COUNT = 4;
     private RestTemplate restTemplate = new RestTemplate();
@@ -58,6 +67,14 @@ public class RunnerTracker {
         return "mock-runner";
     }
 
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(RunnerMessageWebsocketHandler.class);
+        beanSocket.setBeanFactory(new RunnerWebsocketFactory(this));
+        registry.addHandler(beanSocket, "/ws-notification");
+
+    }
+
     @GetMapping("/mock")
     public String mock() {
         return "mock-runner";
@@ -82,13 +99,26 @@ public class RunnerTracker {
     }
 
     @PutMapping("/pretrack")
-    public void preTrack(HttpServletResponse response, @RequestHeader int runnerID, @RequestHeader(required = false) Optional<String> userID) throws IOException {
+    public void preTrack(HttpServletResponse response, @RequestHeader("Authorization") String token , @RequestHeader int runnerID, @RequestHeader(required = false) Optional<String> userID) throws IOException {
+        if(!token.equals(env.getProperty("AUTH_KEY")))
+        {
+            response.sendError(403);
+            return;
+        }
+
+        HttpStatusCode res = addTrackOnRunner(runnerID,userID);
+        response.setStatus(res.value());
+
+    }
+
+    private HttpStatusCode addTrackOnRunner(int runnerID, Optional<String> userID)
+    {
         if (registeredCallbacks.containsKey(runnerID)) {
             HashSet<String> registeredUsers = registeredCallbacks.get(runnerID);
             if (userID.isPresent()) {
                 registeredUsers.add(userID.get());
-                response.setStatus(HttpServletResponse.SC_ACCEPTED);
             }
+            return HttpStatusCode.valueOf(HttpServletResponse.SC_ACCEPTED);
         }
         else
         {
@@ -98,26 +128,30 @@ public class RunnerTracker {
                 if (userID.isPresent()) {
                     registeredCallbacks.get(runnerSearch.get()).add(userID.get());
                 }
-                response.setStatus(HttpServletResponse.SC_CREATED);
-            }
+                return HttpStatusCode.valueOf(HttpServletResponse.SC_CREATED);            }
             else {
-                response.sendError(404);
+                return HttpStatusCode.valueOf(404);
             }
         }
     }
 
-    public String verifyUser(String userToken) throws InvalidObjectException {
+    public boolean registerUserToTrack(String userID, int runnerID)
+    {
+        addTrackOnRunner(runnerID, Optional.of(userID));
+        return true; //TODO: add session to a tracklist.
+
+    }
+
+    public String verifyUser(String userID) throws InvalidObjectException {
         RestClient defaultClient = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
                 .build();
 
         RestClient.RequestHeadersUriSpec spec = defaultClient.get();
-        spec.uri("https://localhost/auth/user/{jwt}", userToken);
-        String result = spec.retrieve().body(String.class);
-        JSONObject valid = new JSONObject(result);
-        if(!valid.has("isValid")) throw new InvalidObjectException("JSON Format Invalid!");
-        if(!valid.getBoolean("isValid")) return null;
-        return valid.getString("userId");
+        spec.uri("https://localhost/db/users/{id}", userID);
+        RestClient.ResponseSpec result = spec.retrieve();
+        if(!result.toBodilessEntity().getStatusCode().is2xxSuccessful()) return null;
+        return userID;
     }
 
 }
