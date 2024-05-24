@@ -17,7 +17,7 @@ import java.util.Set;
 @Entity
 @Table(name = "RUNNER")
 public class Runner {
-    private static final int AMOUNT_OF_CHECKPOINTS = 4;
+    public static final int AMOUNT_OF_CHECKPOINTS = 4;
     @Id
     @Column(name = "patch_number")
     private Integer patchNumber;
