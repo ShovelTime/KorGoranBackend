@@ -19,7 +19,7 @@ import java.util.Set;
 public class Runner {
     public static final int AMOUNT_OF_CHECKPOINTS = 4;
     @Id
-    @Column(name = "patch_number")
+    @Column(name = "patch_number", columnDefinition = "INT DEFAULT 0") // Lade till columnDefinition = "INT DEFAULT 0" pga ett error. Det hjälpte inte
     private Integer patchNumber;
     @Column(name = "name", columnDefinition = "varchar(255) default 'John Snow'")
     private String name;
