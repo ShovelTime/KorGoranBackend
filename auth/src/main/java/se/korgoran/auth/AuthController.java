@@ -1,29 +1,35 @@
 package se.korgoran.auth;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
+import jakarta.servlet.http.HttpServletResponse;
 import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/auth")
-
+@RequestMapping("/")
 public class AuthController {
 
-    @GetMapping("/user/{jwtToken}")
-    public String get(@PathVariable String jwtToken) throws BadRequestException {
-        JSONObject response = new JSONObject();
-        response.put("isValid", isValidUser(jwtToken));
-        return response.toString();
-    }
+    @Value("${AUTH_KEY}")
+    private String key;
 
-    private boolean isValidUser(String authToken) {
+    @GetMapping("/user/{jwtToken}")
+    public ResponseEntity<String> get(@PathVariable String jwtToken) {
+
+        FirebaseToken firebaseToken;
         try {
-            FirebaseToken firebaseToken = FirebaseAuth.getInstance().verifyIdToken(authToken);
-            return firebaseToken.getClaims().get("aud").toString().equals("korgoran-21e1a");
-        } catch (Exception e) {
-            System.out.println("Error: " + e.getMessage());
+            firebaseToken = FirebaseAuth.getInstance().verifyIdToken(jwtToken);
+        }catch (FirebaseAuthException e){
+            return ResponseEntity.status(HttpServletResponse.SC_UNAUTHORIZED).build();
         }
-        return false;
+
+        JSONObject response = new JSONObject();
+        response.put("isValid",true);
+        response.put("key",this.key);
+        response.put("userId",firebaseToken.getUid());
+        return ResponseEntity.ok(response.toString());
     }
 }
