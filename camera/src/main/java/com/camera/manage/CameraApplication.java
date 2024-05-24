@@ -105,8 +105,8 @@ public class CameraApplication extends SpringBootServletInitializer {
             return;
         }
 
-        HttpStatus result = sendImage(type, imgBinary, userID, runnerID).is2xxSuccessful()
-        if (result.is2xxSuccessful())
+        HttpStatusCode result = sendImage(type, imgBinary, userID, runnerID);
+        if (!result.is2xxSuccessful())
         {
             response.sendError(HttpStatus.BAD_REQUEST.value());
         }
