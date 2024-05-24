@@ -1,6 +1,7 @@
 package se.korgoran.runnertracking;
 
 //import com.google.gson.Gson;
+
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
@@ -18,7 +19,7 @@ import java.io.IOException;
 import java.util.*;
 
 @RequestMapping("/track")
-@RestController
+@Controller
 @Configuration
 public class RunnerTracker {
 
@@ -33,14 +34,20 @@ public class RunnerTracker {
 
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
-    public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID) {
-       // if runner exists
-        if (runnerRepository.findById(runnerID).isEmpty()) throw new IllegalArgumentException();
+    public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
+        // Comment out everything related to runnerRepository to make it work again
+        Optional<Runner> runner = runnerRepository.findById(runnerID);
 
-        // if runner hasn't been shown an image already
-
-        // For the 5km race there is only 5 checkpoints
-        if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) throw new IllegalArgumentException();
+        if (runner.isEmpty()) {
+            model.addAttribute("message", "Runner not found");
+            return "mock-runner";
+        } else if (runner.get().getBeenShownImage()) {
+            model.addAttribute("message", "Runner has already been shown image");
+            return "mock-runner";
+        } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
+            model.addAttribute("message", "Invalid checkpoint ID");
+            return "mock-runner";
+        }
 
         // URL needs to be the actual server url later
         String screenManagerURL = "http://localhost:8082/screen/mock";
@@ -50,7 +57,13 @@ public class RunnerTracker {
         params.add("runnerID", runnerID);
         params.add("checkpointID", checkpointID);
 
-        restTemplate.postForObject(screenManagerURL, params, String.class);
+        Boolean res = restTemplate.postForObject(screenManagerURL, params, Boolean.class);
+        if (res != null && !res) {
+            model.addAttribute("message", "No image associated with runner");
+            return "mock-runner";
+        }
+        runner.get().setBeenShownImage(res);
+        runnerRepository.save(runner.get());
 
         // Returns to the initial page
         return "mock-runner";
@@ -58,10 +71,17 @@ public class RunnerTracker {
 
     @GetMapping("/mock")
     public String mock() {
+        populateRunners();
         return "mock-runner";
     }
 
-
+    // Comment out the runner population to make it work again
+    private void populateRunners() {
+        for (int i = 0; i < 20; i++) {
+            Runner runner = new Runner();
+            runnerRepository.save(runner);
+        }
+    }
 
 
 //    @GetMapping("/runner/{runnerID}")
@@ -85,14 +105,11 @@ public class RunnerTracker {
 
             runner = registeredCallbacks.keySet().stream().filter(r -> r.equals(runnerID)).findFirst().get();
 
-        }
-        else
-        {
+        } else {
             Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
             if (runnerSearch.isPresent()) {
                 runner = runnerSearch.get();
-            }
-            else {
+            } else {
                 response.sendError(404);
                 return;
             }

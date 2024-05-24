@@ -41,56 +41,27 @@ public class ScreenManager implements WebSocketConfigurer {
     @Autowired
     private PictureRepository pictureRepository;
     private RestTemplate restTemplate;
-
-    @Autowired
     private Environment env;
     private DBPicture latestPicture;
     private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
     private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
     private HashMap<Integer, List<String>> trackedRunners;
 
-    @PostMapping("/receiveData")
-    public String receiveData(@RequestPart Integer runnerID, @RequestPart Integer checkpointID) {
-        // if trackedRunners.contains(runner)
-
-
-        return "Data recieved";
-    }
-
-
-//    @PostMapping("/displayImage/")
-//    public @ResponseBody String receiveData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID) throws IOException {
-//        // if trackedRunners.contains(runner)
-//        // if runner hasn'nt been shown an image
-//
-//        System.out.println("Received runnerID: " + runnerID + ", checkpointID: " + checkpointID);
-//
-//        // Get the first image associated with the runner
-//        Example<DBPicture> matcher = Example.of(new DBPicture(runnerID), ExampleMatcher.matchingAny());
-//        List<DBPicture> results = pictureRepository.findAll(matcher);
-//        DBPicture result = results.get(0);
-//
-//        screenCheckpointConnection.get(checkpointID -1).get(0).send(result);
-//
-//        return "Data recieved";
-//    }
 
     @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @ResponseBody
-    public void displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
+    public Boolean displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
 
         // Get the first image associated with the runner
         Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
         List<DBPicture> results = pictureRepository.findAll(matcher);
         DBPicture result = results.get(0);
+        if (result == null) return false;
 
-         screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(result);
+        screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(result);
+        return true;
     }
 
-    @GetMapping("/mock")
-    public String mock() {
-        return "mock-runner";
-    }
 
     @EventListener
 
@@ -104,7 +75,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     public DBPicture getLatestPicture() {
         if (latestPicture == null) {
-            latestPicture = this.getImageFromDatabase(new DBPicture(4));
+            latestPicture = this.getImageFromDatabase(new DBPicture(4)); // whatever the default staring image should be
         }
         return latestPicture;
     }

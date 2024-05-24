@@ -14,11 +14,15 @@ import java.util.Objects;
 public class Runner implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
+    private Integer patchNumber;
+
     private Integer runnerID;
 
     private String name;
 
     private int lastCheckpoint;
+
+    private boolean beenShownImage;
 
     //Could be Durations, but what will get stored on the DB is currently ambiguous;
     @ElementCollection
@@ -28,11 +32,27 @@ public class Runner implements Serializable {
     {
         name = "unknown runner";
         checkpointTimes = new ArrayList<>(RunnerTracker.CHECKPOINT_COUNT);
+        beenShownImage = false;
+    }
+
+    public Runner(int patchNumber){
+        runnerID = patchNumber;
+        name = "Runner " + patchNumber;
+        checkpointTimes = new ArrayList<>(RunnerTracker.CHECKPOINT_COUNT);
+        beenShownImage = false;
+    }
+
+    public void setBeenShownImage(Boolean beenShownImage){
+        this.beenShownImage = beenShownImage;
+    }
+
+    public boolean getBeenShownImage(){
+        return beenShownImage;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(runnerID);
+        return Objects.hash(patchNumber);
     }
 
     @Override
@@ -42,10 +62,10 @@ public class Runner implements Serializable {
         if (obj instanceof Runner)
         {
             Runner runner = (Runner) obj;
-            return this.runnerID == runner.runnerID;
+            return this.patchNumber == runner.patchNumber;
         }
         if(obj instanceof Integer) {
-            return runnerID == ((Integer)obj).intValue();
+            return patchNumber == ((Integer)obj).intValue();
         }
         return false;
 
