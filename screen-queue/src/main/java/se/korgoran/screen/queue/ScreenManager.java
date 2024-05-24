@@ -70,7 +70,11 @@ public class ScreenManager implements WebSocketConfigurer {
         // Get the first image associated with the runner
         Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
         List<DBPicture> results = pictureRepository.findAll(matcher);
+
+        //Pass it to an image scheduler.
         DBPicture result = results.get(0);
+
+
 
          screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(result);
     }
@@ -80,7 +84,7 @@ public class ScreenManager implements WebSocketConfigurer {
         return "mock-runner";
     }
 
-    @EventListener
+
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
@@ -128,7 +132,7 @@ public class ScreenManager implements WebSocketConfigurer {
     @PostMapping("/runner/{runnerId")
     public ResponseEntity<String> triggerRunner(@RequestBody String runnerId, @RequestHeader("Authorization") String authToken)
     {
-        if(!authToken.equals(env.getProperty("AUTH_TOKEN")))
+        if(!authToken.equals(env.getProperty("AUTH_KEY")))
         {
             return new ResponseEntity<>(HttpStatus.FORBIDDEN);
         }
@@ -162,9 +166,13 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/{runnerID}")
-    public @ResponseBody ResponseEntity<String> getRunnerImageList(@PathVariable int runnerID, @RequestHeader("Token") String token) throws IOException {
-        String userID = verifyUser(token);
-        if(userID == null)
+    public @ResponseBody ResponseEntity<String> getRunnerImageList(@PathVariable int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token ) throws IOException {
+        if(!token.equals(env.getProperty("AUTH_KEY")))
+        {
+            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
+        }
+        String res = verifyUser(userID);
+        if(res == null)
         {
             return ResponseEntity.notFound().build();
         }
@@ -183,9 +191,13 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/id/{pictureId")
-    public @ResponseBody ResponseEntity<Resource> getPicture(@PathVariable long pictureId, @RequestHeader("Token") String token) throws IOException {
-        String userID = verifyUser(token);
-        if(userID == null)
+    public @ResponseBody ResponseEntity<Resource> getPicture(@PathVariable long pictureId, @RequestHeader String userID , @RequestHeader("Authorization") String token) throws IOException {
+        if(!token.equals(env.getProperty("AUTH_KEY")))
+        {
+            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
+        }
+        String res = verifyUser(userID);
+        if(res == null)
         {
             return ResponseEntity.notFound().build();
         }
@@ -206,6 +218,7 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
 
+
     @GetMapping("/")
     public String serveImage() {
         return "upload";
@@ -216,7 +229,7 @@ public class ScreenManager implements WebSocketConfigurer {
                                           @RequestBody Map<String, String> body, @RequestHeader("Authorization") String pass) throws IOException {
 
         if (!pass.equals(env.getProperty("AUTH_KEY"))) {
-            response.sendError(404);
+            response.sendError(403);
             return;
         }
         String type = body.get("contentType");
@@ -235,7 +248,10 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     private HttpStatusCode runnerTrackerAddTrack(Integer runnerID, String userID) {
-        if(trackedRunners.containsKey(runnerID)) return HttpStatus.ACCEPTED;
+        if(trackedRunners.containsKey(runnerID))
+        {
+            return HttpStatus.ACCEPTED;
+        }
         trackedRunners.put(runnerID, new ArrayList<>(List.of(userID)));
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
         ResponseEntity<Void> response =  client.get().uri("https://localhost/track/pretrack")
@@ -254,17 +270,15 @@ public class ScreenManager implements WebSocketConfigurer {
         latestPicture = picture;
     }
 
-    private String verifyUser(String userToken) throws InvalidObjectException {
+    public String verifyUser(String userID) throws InvalidObjectException {
         RestClient defaultClient = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
                 .build();
 
         RestClient.RequestHeadersUriSpec spec = defaultClient.get();
-        spec.uri("https://localhost/auth/user/{jwt}", userToken);
-        String result = spec.retrieve().body(String.class);
-        JSONObject valid = new JSONObject(result);
-        if(!valid.has("isValid")) throw new InvalidObjectException("JSON Format Invalid!");
-        if(!valid.getBoolean("isValid")) return null;
-        return valid.getString("userId");
+        spec.uri("https://localhost/db/users/{id}", userID);
+        RestClient.ResponseSpec result = spec.retrieve();
+        if(!result.toBodilessEntity().getStatusCode().is2xxSuccessful()) return null;
+        return userID;
     }
 }
