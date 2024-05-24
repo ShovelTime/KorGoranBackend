@@ -1,31 +1,43 @@
 package com.camera.manage;
 
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.core.io.FileSystemResource;
+
+import com.fasterxml.jackson.databind.ser.Serializers;
+import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.*;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.ui.Model;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
+import java.io.*;
+import java.util.Base64;
+import java.util.Map;
 
-
-
-@RestController
-@RequestMapping("/")
+@Controller
+@RequestMapping("/camera")
 public class CameraController {
+
 
     private static File img;
 
+    public static final int MAX_IMAGE_SIZE_BYTES = 16777215;
+    @Autowired
+    private Environment env;
+
+
     @GetMapping(value = "/image/stored", produces = "image/*")
-    public ResponseEntity<Resource> getImage(HttpServletResponse response) throws IOException {
+    public  ResponseEntity<Resource> getImage(HttpServletResponse response) throws IOException {
 
         if(img == null)
         {
@@ -43,8 +55,12 @@ public class CameraController {
     @GetMapping(value="/image")
     public String displayUploadForm(Model model)
     {
+
+
         return "upload";
     }
+
+    //@DeleteMapping(/image)
 
     @PostMapping(value = "/image", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE })
     public @ResponseBody void postImage(@RequestPart MultipartFile filename) throws IOException//, @RequestHeader("Content-Type") String type)
@@ -65,20 +81,71 @@ public class CameraController {
     }
 
     @PostMapping(value = "/image", consumes = "image/*")
-    public @ResponseBody void postImage(@RequestBody byte[] imgBinary, @RequestHeader("Content-Type") String type, @RequestHeader("filename") String filename) throws IOException//, @RequestHeader("Content-Type") String type)
+    public @ResponseBody void postImage(HttpServletResponse response,
+                                        @RequestBody String imgString,
+                                        @RequestParam("Content-Type") String type,
+                                        //@RequestParam("filename") String filename,
+                                        @RequestHeader("runnerID") Integer runnerID,
+                                        @RequestHeader("Authorization") String token,
+                                        @RequestHeader("userID") String userID) throws IOException//, @RequestHeader("Content-Type") String type)
     {
 
-        if(img != null)
+        if(!token.equals(env.getProperty("AUTH_KEY")))
         {
-            img.delete();
-            img = null;
+            response.sendError(403, "User must be authenticated first!");
+            return;
         }
-        File newfile = new File("./" + filename);
-        if(!newfile.exists()) newfile.createNewFile();
-        //filename.transferTo exists, but it doesnt fukken work so we are doing it ourselves instead;
-        FileOutputStream toFile = new FileOutputStream(newfile);
-        toFile.write(imgBinary);
-        img = newfile;
+
+        if(Base64.getDecoder().decode(imgString).length < MAX_IMAGE_SIZE_BYTES)
+        {
+            response.sendError(HttpStatus.PAYLOAD_TOO_LARGE.value());
+            return;
+        }
+
+        /*
+        HttpStatusCode result = sendImage(type, imgString, userID, runnerID);
+        if (!result.is2xxSuccessful())
+        {
+            response.sendError(HttpStatus.BAD_REQUEST.value());
+        }
+        else
+        {
+            response.setStatus(result.value());
+        }
+        */
+    }
+
+
+    public String verifyUser(String userID) throws InvalidObjectException {
+        RestClient defaultClient = RestClient.builder()
+                .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
+                .build();
+
+        RestClient.RequestHeadersUriSpec spec = defaultClient.get();
+        spec.uri("https://localhost/db/users/{id}", userID);
+        RestClient.ResponseSpec result = spec.retrieve();
+        if(!result.toBodilessEntity().getStatusCode().is2xxSuccessful()) return null;
+        return userID;
+    }
+
+    private HttpStatusCode sendImage(String contentType ,String image, String userID, Integer runnerID)
+    {
+        RestClient defaultClient = RestClient.builder()
+                .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
+                .build();
+        ResponseEntity<Void> response = defaultClient.post().uri("https://localhost/screen/uploadImage").body(Map.of(
+                "contentType", contentType,
+                "image", image,
+                "userID", userID,
+                "runnerID", runnerID.toString())).retrieve().toBodilessEntity();
+
+        return response.getStatusCode();
+
+
+
+
+
 
     }
+
 }
