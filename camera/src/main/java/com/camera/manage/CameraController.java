@@ -65,7 +65,7 @@ public class CameraController {
     }
 
     @PostMapping(value = "/image", consumes = "image/*")
-    public @ResponseBody void postImage(@RequestBody byte[] imgBinary, @RequestParam("Content-Type") String type, @RequestParam("filename") String filename) throws IOException//, @RequestHeader("Content-Type") String type)
+    public @ResponseBody void postImage(@RequestBody byte[] imgBinary, @RequestHeader("Content-Type") String type, @RequestHeader("filename") String filename) throws IOException//, @RequestHeader("Content-Type") String type)
     {
 
         if(img != null)
