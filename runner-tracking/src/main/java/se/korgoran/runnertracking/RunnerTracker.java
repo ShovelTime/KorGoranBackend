@@ -67,8 +67,8 @@ public class RunnerTracker {
             addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
             return "mock-runner";
         }
-        runner.get().incrementSeenImages(); // All is well - the runner has now seen 1 more image
-        runnerRepository.save(runner.get()); // This is updated to the database
+        runner.get().incrementSeenImages(); // The runner has now seen 1 more image so we increment.
+        runnerRepository.save(runner.get()); // This is then updated to the database
 
         addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
         return "mock-runner";
@@ -87,7 +87,7 @@ public class RunnerTracker {
     }
 
     // Creates 20 new runners and saves it to runnerRepository
-    // (they get weird numbers starting from 500 something)
+    // (they get numbers not starting from 0)
     private void populateRunners() {
         for (int i = 0; i < 20; i++) {
             Runner runner = new Runner();
