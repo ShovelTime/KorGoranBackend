@@ -1,2 +1,2 @@
 AUTH_KEY:
-    @env.AUTH_KEY@
+    '@env.AUTH_KEY@'

@@ -4,6 +4,7 @@ package se.korgoran.runnertracking;
 
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.data.crossstore.ChangeSetPersister;
@@ -14,11 +15,13 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
+import se.korgoran.db.Runner;
 
 
 import java.io.IOException;
 import java.util.*;
 
+@EntityScan(basePackages = "se.korgoran.db")
 @RequestMapping("/track")
 @Controller
 @Configuration
@@ -37,6 +40,7 @@ public class RunnerTracker {
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
     public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
+//        Optional <se.korgoran.db.Runner> runner = runnerRepository.findById(runnerID);
         Optional<Runner> runner = runnerRepository.findById(runnerID);
 
         if (runner.isEmpty()) {
@@ -89,8 +93,8 @@ public class RunnerTracker {
     // Creates 20 new runners and saves it to runnerRepository
     // (they get numbers not starting from 0)
     private void populateRunners() {
-        for (int i = 0; i < 20; i++) {
-            Runner runner = new Runner();
+        for (int i = 1; i < 21; i++) {
+            Runner runner = new Runner(i, "Runner " + i);
             runnerRepository.save(runner);
         }
     }
