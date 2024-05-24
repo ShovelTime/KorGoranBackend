@@ -11,6 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
 
@@ -28,54 +29,65 @@ public class RunnerTracker {
     //Gson gson = new Gson();
     //Stinky constant, but need more info on this first.
     public static final int CHECKPOINT_COUNT = 4;
-    private RestTemplate restTemplate = new RestTemplate();
-
     private HashMap<Runner, List<String>> registeredCallbacks; //<RunnerID, List<ConnPaths>>
+
+    @Autowired
+    private RestTemplate restTemplate;
 
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
     public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
-        // Comment out everything related to runnerRepository to make it work again
         Optional<Runner> runner = runnerRepository.findById(runnerID);
 
         if (runner.isEmpty()) {
             model.addAttribute("message", "Runner not found");
+            addRunnersToPage(model);
             return "mock-runner";
-        } else if (runner.get().getBeenShownImage()) {
+        } else if (runner.get().getSeenImages() > 0) {
             model.addAttribute("message", "Runner has already been shown image");
+            addRunnersToPage(model);
             return "mock-runner";
         } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
             model.addAttribute("message", "Invalid checkpoint ID");
+            addRunnersToPage(model);
             return "mock-runner";
         }
 
-        // URL needs to be the actual server url later
-        String screenManagerURL = "http://localhost:8082/screen/mock";
-
-        // Create a MultiValueMap to hold the request parameters
+        String screenManagerURL = "http://localhost:8082/screen/mock"; // URL needs to be the actual server url later?
         MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
         params.add("runnerID", runnerID);
         params.add("checkpointID", checkpointID);
 
-        Boolean res = restTemplate.postForObject(screenManagerURL, params, Boolean.class);
-        if (res != null && !res) {
+        // This sends the runnerID and checkpointID bundled as an object and returns an int
+        // 0 means the runner had no associated image, 1 means it had
+        Integer res = restTemplate.postForObject(screenManagerURL, params, Integer.class);
+
+        if (res != null && res == 0) {
             model.addAttribute("message", "No image associated with runner");
+            addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
             return "mock-runner";
         }
-        runner.get().setBeenShownImage(res);
-        runnerRepository.save(runner.get());
+        runner.get().incrementSeenImages(); // All is well - the runner has now seen 1 more image
+        runnerRepository.save(runner.get()); // This is updated to the database
 
-        // Returns to the initial page
+        addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
         return "mock-runner";
     }
 
     @GetMapping("/mock")
-    public String mock() {
+    public String mock(Model model) {
         populateRunners();
+        addRunnersToPage(model);
         return "mock-runner";
     }
 
-    // Comment out the runner population to make it work again
+    private void addRunnersToPage(Model model) {
+        Iterable<Runner> runners = runnerRepository.findAll();
+        model.addAttribute("runners", runners);
+    }
+
+    // Creates 20 new runners and saves it to runnerRepository
+    // (they get weird numbers starting from 500 something)
     private void populateRunners() {
         for (int i = 0; i < 20; i++) {
             Runner runner = new Runner();

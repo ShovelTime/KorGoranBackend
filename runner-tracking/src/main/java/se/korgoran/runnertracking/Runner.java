@@ -16,13 +16,11 @@ public class Runner implements Serializable {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Integer patchNumber;
 
-    private Integer runnerID;
-
     private String name;
 
     private int lastCheckpoint;
 
-    private boolean beenShownImage;
+    private Integer seenImages;
 
     //Could be Durations, but what will get stored on the DB is currently ambiguous;
     @ElementCollection
@@ -32,23 +30,13 @@ public class Runner implements Serializable {
     {
         name = "unknown runner";
         checkpointTimes = new ArrayList<>(RunnerTracker.CHECKPOINT_COUNT);
-        beenShownImage = false;
+        seenImages = 0;
     }
 
-    public Runner(int patchNumber){
-        runnerID = patchNumber;
-        name = "Runner " + patchNumber;
-        checkpointTimes = new ArrayList<>(RunnerTracker.CHECKPOINT_COUNT);
-        beenShownImage = false;
+    public void incrementSeenImages(){
+        this.seenImages++;
     }
 
-    public void setBeenShownImage(Boolean beenShownImage){
-        this.beenShownImage = beenShownImage;
-    }
-
-    public boolean getBeenShownImage(){
-        return beenShownImage;
-    }
 
     @Override
     public int hashCode() {
@@ -69,5 +57,21 @@ public class Runner implements Serializable {
         }
         return false;
 
+    }
+
+    public Integer getPatchNumber(){
+        return patchNumber;
+    }
+
+    public Integer getSeenImages(){
+        return seenImages;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getLastCheckpoint() {
+        return lastCheckpoint;
     }
 }

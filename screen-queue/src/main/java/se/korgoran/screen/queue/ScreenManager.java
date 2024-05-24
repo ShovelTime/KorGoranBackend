@@ -2,6 +2,7 @@ package se.korgoran.screen.queue;
 
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.apache.catalina.filters.ExpiresFilter;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
@@ -40,26 +41,32 @@ public class ScreenManager implements WebSocketConfigurer {
 
     @Autowired
     private PictureRepository pictureRepository;
-    private RestTemplate restTemplate;
     private Environment env;
     private DBPicture latestPicture;
     private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
     private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
     private HashMap<Integer, List<String>> trackedRunners;
 
+    @Autowired
+    private RestTemplate restTemplate;
 
     @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @ResponseBody
-    public Boolean displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
+    public Integer displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
 
         // Get the first image associated with the runner
         Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
         List<DBPicture> results = pictureRepository.findAll(matcher);
         DBPicture result = results.get(0);
-        if (result == null) return false;
+        if (result == null) {
+            return 0;
+        }
 
         screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(result);
-        return true;
+
+        // Put stuff here to notify the user that the image was shown?
+
+        return 1;
     }
 
 
