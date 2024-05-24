@@ -10,11 +10,13 @@ import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
 
 
 import java.io.IOException;
+import java.io.InvalidObjectException;
 import java.util.*;
 
 @RequestMapping("/track")
@@ -102,8 +104,20 @@ public class RunnerTracker {
                 response.sendError(404);
             }
         }
-
     }
 
+    public String verifyUser(String userToken) throws InvalidObjectException {
+        RestClient defaultClient = RestClient.builder()
+                .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
+                .build();
+
+        RestClient.RequestHeadersUriSpec spec = defaultClient.get();
+        spec.uri("https://localhost/auth/user/{jwt}", userToken);
+        String result = spec.retrieve().body(String.class);
+        JSONObject valid = new JSONObject(result);
+        if(!valid.has("isValid")) throw new InvalidObjectException("JSON Format Invalid!");
+        if(!valid.getBoolean("isValid")) return null;
+        return valid.getString("userId");
+    }
 
 }

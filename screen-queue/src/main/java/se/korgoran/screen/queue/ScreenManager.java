@@ -133,10 +133,9 @@ public class ScreenManager implements WebSocketConfigurer {
             return new ResponseEntity<>(HttpStatus.FORBIDDEN);
         }
 
-
-
         JSONObject returnObject = new JSONObject();
         returnObject.put(runnerId, runnerId);
+        //UserID required here
         returnObject.put("displayed", true);
         return ResponseEntity.ok(returnObject.toString());
     }
