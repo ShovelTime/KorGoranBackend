@@ -5,7 +5,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 
@@ -15,15 +17,19 @@ import java.util.Set;
 @Entity
 @Table(name = "RUNNER")
 public class Runner {
-
+    public static final int AMOUNT_OF_CHECKPOINTS = 4;
     @Id
     @Column(name = "patch_number")
     private Integer patchNumber;
-
     @Column(name = "name", columnDefinition = "varchar(255) default 'John Snow'")
     private String name;
-
-
+    @Column(name = "last_checkpoint")
+    private Integer lastCheckpoint;
+    @JsonIgnore
+    @Column(name = "seen_images")
+    private Integer seenImages;
+    @ElementCollection
+    private List<Long> checkpointTimes;
     @JsonIgnore
     @OneToMany(mappedBy = "runner", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<UserFollowedRunner> users = new HashSet<>();
@@ -34,8 +40,10 @@ public class Runner {
     public Runner(@JsonProperty Integer patchNumber, @JsonProperty String name){
         this.patchNumber = patchNumber;
         this.name = name;
+        checkpointTimes = new ArrayList<>(AMOUNT_OF_CHECKPOINTS);
+        seenImages = 0;
+        lastCheckpoint = 0;
     }
-
     public Integer getPatchNumber(){
         return patchNumber;
     }
@@ -61,8 +69,43 @@ public class Runner {
     public void addFollowingUser(UserFollowedRunner u){
         users.add(u);
     }
+
+    public Integer getLastCheckpoint() {
+        return lastCheckpoint;
+    }
+
+    public void setLastCheckpoint(Integer lastCheckpoint) {
+        this.lastCheckpoint = lastCheckpoint;
+    }
+
+    public void incrementLastCheckpoint(){
+        lastCheckpoint++;
+    }
+
+    public Integer getSeenImages() {
+        return seenImages;
+    }
+
+    public void setSeenImages(Integer seenImages) {
+        this.seenImages = seenImages;
+    }
+
+    public void incrementSeenImages(){
+        seenImages++;
+    }
+
+    public List<Long> getCheckpointTimes() {
+        return checkpointTimes;
+    }
+
+    public void setCheckpointTimes(List<Long> checkpointTimes) {
+        this.checkpointTimes = checkpointTimes;
+    }
+
     @Override
     public boolean equals(Object o){
+        if (o == null)
+            return false;
         if (this == o)
             return true;
         if (o instanceof Runner r){
