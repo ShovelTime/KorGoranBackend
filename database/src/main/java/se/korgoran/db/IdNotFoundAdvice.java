@@ -12,7 +12,7 @@ public class IdNotFoundAdvice {
 
     @ResponseBody
     @ExceptionHandler(IdNotFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     String idNotFoundHandler(IdNotFoundException ex){
         return ex.getMessage();
     }
