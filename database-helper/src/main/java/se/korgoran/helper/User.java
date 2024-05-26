@@ -1,4 +1,4 @@
-package se.korgoran.db;
+package se.korgoran.helper;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;

@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.data.crossstore.ChangeSetPersister;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -15,13 +16,15 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
-import se.korgoran.db.Runner;
+import se.korgoran.helper.Runner;
+import se.korgoran.helper.RunnerRepository;
 
 
 import java.io.IOException;
 import java.util.*;
 
-@EntityScan(basePackages = "se.korgoran.db")
+@EnableJpaRepositories(basePackages = "se.korgoran.helper")
+@EntityScan(basePackages = "se.korgoran.helper")
 @RequestMapping("/track")
 @Controller
 @Configuration
