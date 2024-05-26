@@ -51,7 +51,7 @@ public class ScreenManager implements WebSocketConfigurer {
     private DBPicture latestPicture;
     private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
     private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
-    private HashMap<Integer, List<String>> trackedRunners;
+    private HashMap<Integer, HashSet<String>> trackedRunners = new HashMap<>();
 
     @Autowired
     private RestTemplate restTemplate;
@@ -228,23 +228,38 @@ public class ScreenManager implements WebSocketConfigurer {
             response.sendError(HttpStatus.BAD_REQUEST.value());
             return;
         }
+        var res = runnerTrackerAddTrack(Integer.parseInt(runnerID), userID);
+        if(!res.is2xxSuccessful())
+        {
+            response.sendError(res.value());
+            return;
+        }
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, Base64.getDecoder().decode(image), type);
         pictureRepository.save(picture);
-        runnerTrackerAddTrack(Integer.parseInt(runnerID), userID);
+
 
 
     }
 
     private HttpStatusCode runnerTrackerAddTrack(Integer runnerID, String userID) {
-        if (trackedRunners.containsKey(runnerID)) {
-            return HttpStatus.ACCEPTED;
-        }
-        trackedRunners.put(runnerID, new ArrayList<>(List.of(userID)));
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        ResponseEntity<Void> response = client.get().uri("http://localhost/track/pretrack")
+        ResponseEntity<Void> response = client.post().uri("http://localhost:8088/track/pretrack")
                 .header("userID", userID)
                 .header("runnerID", runnerID.toString())
                 .retrieve().toBodilessEntity();
+        if(!response.getStatusCode().is2xxSuccessful())
+        {
+            return response.getStatusCode();
+        }
+        if (trackedRunners.containsKey(runnerID)) {
+            if(!trackedRunners.get(runnerID).contains(userID)) {
+                trackedRunners.get(runnerID).add(userID);
+            }
+            return HttpStatus.ACCEPTED;
+        }
+        trackedRunners.put(runnerID, new HashSet<>(List.of(userID)));
+
+
         return response.getStatusCode();
     }
 
