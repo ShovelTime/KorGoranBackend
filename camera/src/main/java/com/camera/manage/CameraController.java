@@ -4,6 +4,9 @@ package com.camera.manage;
 import com.fasterxml.jackson.databind.ser.Serializers;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,12 +29,17 @@ import java.util.Map;
 
 @Controller
 @RequestMapping("/camera")
+@Configuration
+@EntityScan(basePackages = {"se.korgoran.db", "com.camera.manage"})
 public class CameraController {
 
 
     private static File img;
+    @Autowired
+    private UserRepository userRepository;
 
     public static final int MAX_IMAGE_SIZE_BYTES = 16777215;
+
     @Autowired
     private Environment env;
 
@@ -83,7 +91,7 @@ public class CameraController {
     @PostMapping(value = "/image", consumes = "image/*")
     public @ResponseBody void postImage(HttpServletResponse response,
                                         @RequestBody String imgString,
-                                        @RequestParam("Content-Type") String type,
+                                        @RequestHeader("Content-Type") String type,
                                         //@RequestParam("filename") String filename,
                                         @RequestHeader("runnerID") Integer runnerID,
                                         @RequestHeader("Authorization") String token,
@@ -96,7 +104,7 @@ public class CameraController {
             return;
         }
 
-        if(Base64.getDecoder().decode(imgString).length < MAX_IMAGE_SIZE_BYTES)
+        if(Base64.getDecoder().decode(imgString).length > MAX_IMAGE_SIZE_BYTES)
         {
             response.sendError(HttpStatus.PAYLOAD_TOO_LARGE.value());
             return;
@@ -117,6 +125,9 @@ public class CameraController {
 
 
     public String verifyUser(String userID) throws InvalidObjectException {
+        var user = userRepository.findById(userID);
+        return user.isPresent() ? user.get().getUserId(): null;
+        /*
         RestClient defaultClient = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
                 .build();
@@ -126,6 +137,7 @@ public class CameraController {
         RestClient.ResponseSpec result = spec.retrieve();
         if(!result.toBodilessEntity().getStatusCode().is2xxSuccessful()) return null;
         return userID;
+         */
     }
 
     private HttpStatusCode sendImage(String contentType ,String image, String userID, Integer runnerID)
