@@ -1,8 +1,8 @@
 package se.korgoran.screen.queue;
 
 import org.springframework.web.socket.*;
-import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import se.korgoran.helper.DBPicture;
 
 import java.io.IOException;
 import java.util.Base64;

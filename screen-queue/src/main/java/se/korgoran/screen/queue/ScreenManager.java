@@ -1,18 +1,17 @@
 package se.korgoran.screen.queue;
 
 
-import jakarta.persistence.Entity;
 import jakarta.servlet.http.HttpServletResponse;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Example;
 import org.springframework.data.domain.ExampleMatcher;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.http.*;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Controller;
@@ -25,13 +24,16 @@ import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
+import se.korgoran.helper.DBPicture;
+import se.korgoran.helper.PictureRepository;
+import se.korgoran.helper.UserRepository;
 
 import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.util.*;
 
-
-@EntityScan(basePackages = {"se.korgoran.db", "se.korgoran.screen.queue"})
+@EnableJpaRepositories(basePackages = "se.korgoran.helper")
+@EntityScan(basePackages = "se.korgoran.helper")
 @RequestMapping("/screen")
 @Configuration
 @EnableWebSocket

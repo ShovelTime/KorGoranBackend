@@ -1,4 +1,4 @@
-package se.korgoran.screen.queue;
+package se.korgoran.helper;
 
 import jakarta.persistence.*;
 
