@@ -106,7 +106,7 @@ public class CameraController {
             return;
         }
 
-        /*
+
         HttpStatusCode result = sendImage(type, imgString, userID, runnerID);
         if (!result.is2xxSuccessful())
         {
@@ -116,7 +116,7 @@ public class CameraController {
         {
             response.setStatus(result.value());
         }
-        */
+
     }
 
 
