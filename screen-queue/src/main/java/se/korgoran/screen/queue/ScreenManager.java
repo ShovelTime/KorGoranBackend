@@ -217,6 +217,27 @@ public class ScreenManager implements WebSocketConfigurer {
                 .body(new ByteArrayResource(result.getImageData()));
     }
 
+    @DeleteMapping("/images/id/{pictureId}")
+    public ResponseEntity<Void> deleteImage(@PathVariable long pictureId, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
+        if (!token.equals(env.getProperty("AUTH_KEY"))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        String res = verifyUser(userID);
+        if (res == null) {
+            return ResponseEntity.notFound().build();
+        }
+        Example<DBPicture> matcher = Example.of(new DBPicture(pictureId, userID), ExampleMatcher.matchingAll());
+        Optional<DBPicture> result = pictureRepository.findOne(matcher);
+        if(!result.isPresent())
+        {
+            return ResponseEntity.noContent().build();
+        }
+        DBPicture picture = result.get();
+        pictureRepository.delete(picture);
+        return ResponseEntity.ok().build();
+
+    }
+
 
     public DBPicture getImageFromDatabase(DBPicture matcherPattern) {
         Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
