@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 import org.springframework.core.env.Environment;
+import se.korgoran.helper.UserFollowedRunner;
+
 @Component
 public class UserFollowedRunnerModelAssembler implements RepresentationModelAssembler<UserFollowedRunner, EntityModel<UserFollowedRunner>> {
     @Autowired

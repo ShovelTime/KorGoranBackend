@@ -1,4 +1,4 @@
-package se.korgoran.db;
+package se.korgoran.helper;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

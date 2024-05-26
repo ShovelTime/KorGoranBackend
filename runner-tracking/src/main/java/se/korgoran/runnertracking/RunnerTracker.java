@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
-import se.korgoran.db.Runner;
+import se.korgoran.helper.Runner;
 
 
 import java.io.IOException;
 import java.util.*;
 
-@EntityScan(basePackages = "se.korgoran.db")
+@EntityScan(basePackages = "se.korgoran.helper")
 @RequestMapping("/track")
 @Controller
 @Configuration

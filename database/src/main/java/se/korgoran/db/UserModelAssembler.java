@@ -7,6 +7,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.server.RepresentationModelAssembler;
 import org.springframework.stereotype.Component;
+import se.korgoran.helper.User;
 
 /** Assembles a user-object into an EntityModel representation to be used in RESTful communication**/
 @Component
