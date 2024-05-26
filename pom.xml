@@ -10,6 +10,7 @@
     <modules>
         <module>echo</module>
         <module>main</module>
+        <module>database-helper</module>
         <module>database</module>
         <module>camera</module>
         <module>screen-queue</module>

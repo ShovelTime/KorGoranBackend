@@ -1,5 +1,6 @@
 package se.korgoran.screen.queue;
 
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 import se.korgoran.helper.DBPicture;
@@ -7,6 +8,7 @@ import se.korgoran.helper.DBPicture;
 import java.io.IOException;
 import java.util.Base64;
 
+@EntityScan(basePackages = "se.korgoran.helper")
 public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
 
     private ScreenManager manager;
