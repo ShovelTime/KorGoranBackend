@@ -14,9 +14,9 @@
     <version>1.0</version>
     <packaging>pom</packaging>
     <modules>
+        <module>database</module>
         <module>echo</module>
         <module>main</module>
-        <module>database</module>
         <module>camera</module>
         <module>screen-queue</module>
         <module>auth</module>
