@@ -126,10 +126,12 @@ public class RunnerTracker {
         if(!token.equals(env.getProperty("AUTH_KEY")))
         {
             response.setStatus(HttpStatus.FORBIDDEN.value());
+            return;
         }
         Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
         if(!runnerSearch.isPresent()) {
             response.setStatus(HttpStatus.BAD_REQUEST.value());
+            return;
         }
 
         Runner runner = runnerSearch.get();
