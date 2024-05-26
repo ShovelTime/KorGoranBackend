@@ -79,7 +79,6 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
 
-
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(ScreenQueueWebsocketHandler.class);
@@ -124,10 +123,8 @@ public class ScreenManager implements WebSocketConfigurer {
 
 
     @PostMapping("/runner/{runnerId}")
-    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @PathVariable String runnerId)
-    {
-        if(!authToken.equals(env.getProperty("AUTH_KEY")))
-        {
+    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @PathVariable String runnerId) {
+        if (!authToken.equals(env.getProperty("AUTH_KEY"))) {
             return new ResponseEntity<>(HttpStatus.FORBIDDEN);
         }
 
@@ -160,14 +157,12 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/runner/{runnerID}")
-    public @ResponseBody ResponseEntity<String> getRunnerImageList(@PathVariable int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token ) throws IOException {
-        if(!token.equals(env.getProperty("AUTH_KEY")))
-        {
+    public @ResponseBody ResponseEntity<String> getRunnerImageList(@PathVariable int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
+        if (!token.equals(env.getProperty("AUTH_KEY"))) {
             return new ResponseEntity<>(HttpStatus.FORBIDDEN);
         }
         String res = verifyUser(userID);
-        if(res == null)
-        {
+        if (res == null) {
             return ResponseEntity.notFound().build();
         }
 
@@ -185,14 +180,12 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/id/{pictureId}")
-    public @ResponseBody ResponseEntity<Resource> getPicture(@PathVariable long pictureId, @RequestHeader String userID , @RequestHeader("Authorization") String token) throws IOException {
-        if(!token.equals(env.getProperty("AUTH_KEY")))
-        {
+    public @ResponseBody ResponseEntity<Resource> getPicture(@PathVariable long pictureId, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
+        if (!token.equals(env.getProperty("AUTH_KEY"))) {
             return new ResponseEntity<>(HttpStatus.FORBIDDEN);
         }
         String res = verifyUser(userID);
-        if(res == null)
-        {
+        if (res == null) {
             return ResponseEntity.notFound().build();
         }
 
@@ -241,13 +234,12 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     private HttpStatusCode runnerTrackerAddTrack(Integer runnerID, String userID) {
-        if(trackedRunners.containsKey(runnerID))
-        {
+        if (trackedRunners.containsKey(runnerID)) {
             return HttpStatus.ACCEPTED;
         }
         trackedRunners.put(runnerID, new ArrayList<>(List.of(userID)));
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        ResponseEntity<Void> response =  client.get().uri("http://localhost/track/pretrack")
+        ResponseEntity<Void> response = client.get().uri("http://localhost/track/pretrack")
                 .header("userID", userID)
                 .header("runnerID", runnerID.toString())
                 .retrieve().toBodilessEntity();
