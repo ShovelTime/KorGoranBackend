@@ -129,7 +129,7 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
 
-    @PostMapping("/runner/{runnerId")
+    @PostMapping("/runner/{runnerId}")
     public ResponseEntity<String> triggerRunner(@RequestBody String runnerId, @RequestHeader("Authorization") String authToken)
     {
         if(!authToken.equals(env.getProperty("AUTH_KEY")))
@@ -190,7 +190,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     }
 
-    @GetMapping("/images/id/{pictureId")
+    @GetMapping("/images/id/{pictureId}")
     public @ResponseBody ResponseEntity<Resource> getPicture(@PathVariable long pictureId, @RequestHeader String userID , @RequestHeader("Authorization") String token) throws IOException {
         if(!token.equals(env.getProperty("AUTH_KEY")))
         {
