@@ -19,14 +19,13 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.ui.Model;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
-import se.korgoran.db.DatabaseApplication;
 
 import java.io.*;
 import java.util.Base64;
 import java.util.Map;
 
 
-@SpringBootApplication(exclude = DatabaseApplication.class)
+@SpringBootApplication
 public class CameraApplication extends SpringBootServletInitializer {
 
     public static void main(String[] args) {
