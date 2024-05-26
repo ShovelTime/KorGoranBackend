@@ -1,3 +1,4 @@
+/*
 package se.korgoran.runnertracking;
 
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -8,3 +9,4 @@ import se.korgoran.helper.Runner;
 public interface RunnerRepository extends JpaRepository<Runner, Integer> {
 
 }
+*/
