@@ -23,6 +23,18 @@ public class DBPicture {
         this.userID = userID;
     }
 
+    public DBPicture(Integer runnerID, String userID)
+    {
+        this.runnerID = runnerID;
+        this.userID = userID;
+    }
+
+    public DBPicture(Long pictureID, String userID)
+    {
+        this.pictureID = pictureID;
+        this.userID = userID;
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long pictureID;
