@@ -43,7 +43,13 @@
             <artifactId>json</artifactId>
             <version>20240303</version>
         </dependency>
+        <dependency>
+            <groupId>se.korgoran.helper</groupId>
+            <artifactId>database-helper</artifactId>
+            <version>1.0</version>
+        </dependency>
     </dependencies>
+
     <build>
         <finalName>camera</finalName>
         <plugins>
@@ -71,6 +77,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <spring-boot.build-image.imageName>com.server/example/main</spring-boot.build-image.imageName>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <database.password>${env.DB_PWD}</database.password>
     </properties>
 
 

@@ -3,12 +3,14 @@ package se.korgoran.runnertracking;
 //import com.google.gson.Gson;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.apache.tomcat.util.http.parser.Authorization;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -32,10 +34,12 @@ public class RunnerTracker {
 
     @Autowired
     private RunnerRepository runnerRepository;
+    @Autowired
+    private Environment env;
     //Gson gson = new Gson();
     //Stinky constant, but need more info on this first.
     public static final int CHECKPOINT_COUNT = 4;
-    private HashMap<Runner, List<String>> registeredCallbacks; //<RunnerID, List<ConnPaths>>
+    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<ConnPaths>>
 
     @Autowired
     private RestTemplate restTemplate;
@@ -117,21 +121,30 @@ public class RunnerTracker {
 //        }
 //    }
 
-    @PutMapping("/pretrack")
-    public void preTrack(HttpServletResponse response, @RequestBody int runnerID) throws IOException {
-        Runner runner = null;
-        if (registeredCallbacks.containsKey(runnerID)) {
+    @PostMapping("/pretrack")
+    public void preTrack(HttpServletResponse response, @RequestHeader int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
+        if(!token.equals(env.getProperty("AUTH_KEY")))
+        {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            return;
+        }
+        Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
+        if(!runnerSearch.isPresent()) {
+            response.setStatus(HttpStatus.BAD_REQUEST.value());
+            return;
+        }
 
-            runner = registeredCallbacks.keySet().stream().filter(r -> r.equals(runnerID)).findFirst().get();
+        Runner runner = runnerSearch.get();
+        if (registeredCallbacks.containsKey(runner)) {
+            if(!registeredCallbacks.get(runner).contains(userID))
+            {
+                registeredCallbacks.get(runner).add(userID);
+            }
+            response.setStatus(HttpStatus.ACCEPTED.value());
 
         } else {
-            Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
-            if (runnerSearch.isPresent()) {
-                runner = runnerSearch.get();
-            } else {
-                response.sendError(404);
-                return;
-            }
+            registeredCallbacks.put(runnerSearch.get(), new HashSet<>(List.of(userID)));
+            response.setStatus(HttpStatus.CREATED.value());
         }
 
 

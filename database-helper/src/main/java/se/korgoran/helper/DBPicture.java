@@ -1,4 +1,4 @@
-package se.korgoran.screen.queue;
+package se.korgoran.helper;
 
 import jakarta.persistence.*;
 
@@ -20,6 +20,18 @@ public class DBPicture {
     }
 
     public DBPicture(String userID) {
+        this.userID = userID;
+    }
+
+    public DBPicture(Integer runnerID, String userID)
+    {
+        this.runnerID = runnerID;
+        this.userID = userID;
+    }
+
+    public DBPicture(Long pictureID, String userID)
+    {
+        this.pictureID = pictureID;
         this.userID = userID;
     }
 
