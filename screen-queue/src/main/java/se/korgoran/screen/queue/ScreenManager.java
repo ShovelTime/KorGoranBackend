@@ -2,6 +2,7 @@ package se.korgoran.screen.queue;
 
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -149,17 +150,30 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @GetMapping("/images/user/{userID}")
-    public ResponseEntity<Resource> getImageOfUser(@PathVariable String userID) {
-        Example<DBPicture> matcher = Example.of(new DBPicture(userID), ExampleMatcher.matchingAny());
-        DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
+    public ResponseEntity<String> getImageOfUser(@PathVariable String userID, @RequestHeader("Authorization") String token) {
+        Example<DBPicture> matcher = Example.of(new DBPicture(userID), ExampleMatcher.matchingAll());
+        List<DBPicture> result = pictureRepository.findAll(matcher);
+        if(result.isEmpty())
+        {
+            return ResponseEntity.noContent().build();
+        }
+        JSONObject object = new JSONObject();
+        JSONArray jsonArray = new JSONArray();
+        for (int i = 0; i < result.size(); i++) {
+            DBPicture picture = result.get(i);
+            jsonArray.put(i, Map.of(
+                    "pictureID", picture.getPictureID(),
+                    "runnerID", picture.getRunnerID(),
+            ));
+        }
+        object.put( "result",jsonArray);
 
-        return ResponseEntity.ok().header(HttpHeaders.CONTENT_TYPE, result.getImageType()).body(new ByteArrayResource(result.getImageData()));
-
+        return ResponseEntity.ok(object.toString());
 
     }
 
     @GetMapping("/images/runner/{runnerID}")
-    public @ResponseBody ResponseEntity<String> getRunnerImageList(@PathVariable int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
+    public @ResponseBody ResponseEntity<String> getRunnerImageList(HttpServletResponse response, @PathVariable int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
         if (!token.equals(env.getProperty("AUTH_KEY"))) {
             return new ResponseEntity<>(HttpStatus.FORBIDDEN);
         }
@@ -170,6 +184,10 @@ public class ScreenManager implements WebSocketConfigurer {
 
         Example<DBPicture> matcher = Example.of(new DBPicture(runnerID, userID), ExampleMatcher.matchingAll());
         List<DBPicture> result = pictureRepository.findAll(matcher);
+        if(result.isEmpty())
+        {
+            return ResponseEntity.noContent().build();
+        }
         long[] pictureIDs = new long[result.size()];
         for (int i = 0; i < result.size(); i++) {
             DBPicture picture = result.get(i);
