@@ -1,8 +1,11 @@
 package se.korgoran.db;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.hateoas.IanaLinkRelations;
 
 import org.springframework.http.HttpStatus;
@@ -21,8 +24,10 @@ import java.util.Optional;
 
 
 @Controller
+@Configuration
 @RequestMapping(path="/db")
-@ComponentScan(basePackages = "se.korgoran.helper")
+@EnableJpaRepositories(basePackages = "se.korgoran.helper")
+@EntityScan(basePackages = "se.korgoran.helper")
 public class DatabaseController {
 
     //TODO: vilket tillvägagångsätt ska användas, ta emot requests med objekt i body:n eller i URL?
