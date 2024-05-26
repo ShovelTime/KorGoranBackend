@@ -122,7 +122,7 @@ public class CameraController {
                 .build();
 
         RestClient.RequestHeadersUriSpec spec = defaultClient.get();
-        spec.uri("https://localhost/db/users/{id}", userID);
+        spec.uri("http://localhost/db/users/{id}", userID);
         RestClient.ResponseSpec result = spec.retrieve();
         if(!result.toBodilessEntity().getStatusCode().is2xxSuccessful()) return null;
         return userID;
@@ -133,7 +133,7 @@ public class CameraController {
         RestClient defaultClient = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
                 .build();
-        ResponseEntity<Void> response = defaultClient.post().uri("https://localhost/screen/uploadImage").body(Map.of(
+        ResponseEntity<Void> response = defaultClient.post().uri("http://localhost:8082/screen/uploadImage").body(Map.of(
                 "contentType", contentType,
                 "image", image,
                 "userID", userID,
