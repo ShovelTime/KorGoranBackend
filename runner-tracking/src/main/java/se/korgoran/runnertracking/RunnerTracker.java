@@ -117,7 +117,7 @@ public class RunnerTracker {
 //        }
 //    }
 
-    @PutMapping("/pretrack")
+    @PostMapping("/pretrack")
     public void preTrack(HttpServletResponse response, @RequestBody int runnerID) throws IOException {
         Runner runner = null;
         if (registeredCallbacks.containsKey(runnerID)) {
