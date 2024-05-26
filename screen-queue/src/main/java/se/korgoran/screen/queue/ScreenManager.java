@@ -163,7 +163,7 @@ public class ScreenManager implements WebSocketConfigurer {
             DBPicture picture = result.get(i);
             jsonArray.put(i, Map.of(
                     "pictureID", picture.getPictureID(),
-                    "runnerID", picture.getRunnerID(),
+                    "runnerID", picture.getRunnerID()
             ));
         }
         object.put( "result",jsonArray);
