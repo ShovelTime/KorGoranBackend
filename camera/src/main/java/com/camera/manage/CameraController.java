@@ -136,7 +136,7 @@ public class CameraController {
         RestClient defaultClient = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
                 .build();
-        ResponseEntity<Void> response = defaultClient.post().uri("http://localhost:8082/screen/uploadImage").body(Map.of(
+        ResponseEntity<Void> response = defaultClient.post().uri("http://localhost/screenqueue/screen/uploadImage").body(Map.of(
                 "contentType", contentType,
                 "image", image,
                 "userID", userID,
