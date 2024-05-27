@@ -87,7 +87,7 @@ public class CameraController {
     }
 
     @PostMapping(value = "/image", consumes = "image/*")
-    public @ResponseBody void postImage(HttpServletResponse response,
+    public ResponseEntity<String> postImage(HttpServletResponse response,
                                         @RequestBody String imgString,
                                         @RequestHeader("Content-Type") String type,
                                         //@RequestParam("filename") String filename,
@@ -96,25 +96,21 @@ public class CameraController {
                                         @RequestHeader("userID") String userID) throws IOException//, @RequestHeader("Content-Type") String type)
     {
 
-        if (!token.equals(env.getProperty("AUTH_KEY"))) {
-            response.sendError(403, "User must be authenticated first!");
-            return;
+        try {
+            if (!token.equals(env.getProperty("AUTH_KEY"))) {
+                return ResponseEntity.status(403).build();
+            }
+
+            if (Base64.getDecoder().decode(imgString).length > MAX_IMAGE_SIZE_BYTES) {
+                return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE.value()).build();
+            }
+
+            HttpStatusCode result = sendImage(type, imgString, userID, runnerID);
+            return ResponseEntity.status(result.value()).build();
         }
-
-        if (Base64.getDecoder().decode(imgString).length > MAX_IMAGE_SIZE_BYTES) {
-            response.sendError(HttpStatus.PAYLOAD_TOO_LARGE.value());
-            return;
-        }
-
-
-        HttpStatusCode result = sendImage(type, imgString, userID, runnerID);
-        if (!result.is2xxSuccessful())
+        catch(Exception e)
         {
-            response.sendError(HttpStatus.BAD_REQUEST.value());
-        }
-        else
-        {
-            response.setStatus(result.value());
+            return ResponseEntity.internalServerError().body(e.getMessage());
         }
 
     }
