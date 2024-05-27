@@ -252,54 +252,63 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
     @PostMapping(value = "/uploadImage")
-    public @ResponseBody void uploadImage(HttpServletResponse response,
-                                          @RequestBody Map<String, String> body, @RequestHeader("Authorization") String pass) throws IOException {
+    public ResponseEntity<String> uploadImage(@RequestBody Map<String, String> body, @RequestHeader("Authorization") String pass) throws IOException {
 
         if (!pass.equals(env.getProperty("AUTH_KEY"))) {
-            response.sendError(403);
-            return;
+
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         String type = body.get("contentType");
         String image = body.get("image");
         String runnerID = body.get("runnerID");
         String userID = body.get("userID");
         if (runnerID == null || userID == null || type == null || image == null) {
-            response.sendError(HttpStatus.BAD_REQUEST.value());
-            return;
+            return ResponseEntity.badRequest().body(body.toString());
         }
-        var res = runnerTrackerAddTrack(Integer.parseInt(runnerID), userID);
-        if(!res.is2xxSuccessful())
+        try {
+            var res = runnerTrackerAddTrack(Integer.parseInt(runnerID), userID);
+            if (!res.getStatusCode().is2xxSuccessful()) {
+                return ResponseEntity.status(res.getStatusCode()).body(res.getBody());
+            }
+            DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, Base64.getDecoder().decode(image), type);
+            pictureRepository.save(picture);
+        }
+        catch (Exception e)
         {
-            response.sendError(res.value());
-            return;
+            return ResponseEntity.internalServerError().body(e.getMessage());
         }
-        DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, Base64.getDecoder().decode(image), type);
-        pictureRepository.save(picture);
-
-
+        return ResponseEntity.ok().build();
 
     }
 
-    private HttpStatusCode runnerTrackerAddTrack(Integer runnerID, String userID) {
+    private ResponseEntity<String> runnerTrackerAddTrack(Integer runnerID, String userID) {
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        ResponseEntity<Void> response = client.post().uri("http://localhost:8080/tracking/track/pretrack")
+        RestClient.ResponseSpec response = client.post().uri("http://localhost:8080/tracking/track/pretrack")
                 .header("userID", userID)
                 .header("runnerID", runnerID.toString())
-                .retrieve().toBodilessEntity();
-        if(!response.getStatusCode().is2xxSuccessful())
+                .retrieve();
+        if(!response.toBodilessEntity().getStatusCode().is2xxSuccessful())
         {
-            return response.getStatusCode();
+            ResponseEntity<String> entity = response.toEntity(String.class);
+            if(entity.hasBody())
+            {
+                return ResponseEntity.status(entity.getStatusCode()).body(entity.getBody());
+            }
+            else
+            {
+                return ResponseEntity.status(entity.getStatusCode()).build();
+            }
         }
         if (trackedRunners.containsKey(runnerID)) {
             if(!trackedRunners.get(runnerID).contains(userID)) {
                 trackedRunners.get(runnerID).add(userID);
             }
-            return HttpStatus.ACCEPTED;
+            return ResponseEntity.accepted().build();
         }
         trackedRunners.put(runnerID, new HashSet<>(List.of(userID)));
 
 
-        return response.getStatusCode();
+        return ResponseEntity.status(response.toBodilessEntity().getStatusCode()).build();
     }
 
 
