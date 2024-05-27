@@ -35,12 +35,12 @@ import java.util.*;
 public class RunnerTracker {
 
     @Autowired
-    private UserFollowedRunnerRepository userFollowedRunner;
+    private UserFollowedRunnerRepository userFollowedRunnerRepository;
     @Autowired
     private UserRepository userRepository;
-
     @Autowired
     private RunnerRepository runnerRepository;
+
     @Autowired
     private Environment env;
     //Gson gson = new Gson();
@@ -51,8 +51,6 @@ public class RunnerTracker {
 
     @Autowired
     private RestTemplate restTemplate;
-    @Autowired
-    private UserFollowedRunnerRepository userFollowedRunnerRepository;
 
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
