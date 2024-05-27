@@ -18,8 +18,13 @@ import org.springframework.web.bind.annotation.*;
 
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
+import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
+import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
 import se.korgoran.helper.Runner;
 import se.korgoran.helper.RunnerRepository;
+import se.korgoran.helper.User;
+import se.korgoran.helper.UserRepository;
 
 
 import java.io.IOException;
@@ -30,10 +35,13 @@ import java.util.*;
 @RequestMapping("/track")
 @Controller
 @Configuration
-public class RunnerTracker {
+public class RunnerTracker implements WebSocketConfigurer {
 
     @Autowired
     private RunnerRepository runnerRepository;
+    @Autowired
+    private UserRepository userRepository;
+
     @Autowired
     private Environment env;
     //Gson gson = new Gson();
@@ -123,7 +131,7 @@ public class RunnerTracker {
 
     @PostMapping("/pretrack")
     public void preTrack(HttpServletResponse response, @RequestHeader int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
-        if(!token.equals(env.getProperty("AUTH_KEY")))
+        if(!verifyToken(token))
         {
             response.setStatus(HttpStatus.FORBIDDEN.value());
             return;
@@ -150,6 +158,23 @@ public class RunnerTracker {
 
     }
 
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(RunnerMessageWebsocketHandler.class);
+        beanSocket.setBeanFactory(new RunnerWebsocketFactory(this));
+        registry.addHandler(beanSocket, "/ws-notify");
+    }
+
+    public String verifyUser(String userID)
+    {
+        Optional<User> result = userRepository.findById(userID);
+        return result.isPresent() ? result.get().getUserId() : null;
+    }
+
+    public boolean verifyToken(String token)
+    {
+        return token.equals(env.getProperty("AUTH_KEY"));
+    }
 //    public boolean track(Integer runnerID) throws NoSuchElementException
 //    {
 //        Runner runner = null;
