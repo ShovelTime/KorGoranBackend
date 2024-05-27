@@ -16,7 +16,7 @@ import java.util.Set;
 
 @Entity
 @Table(name = "RUNNER")
-public class Runner {
+public class Runner implements Comparable<Runner> {
     public static final int AMOUNT_OF_CHECKPOINTS = 4;
     @Id
     @Column(name = "patch_number", columnDefinition = "INT DEFAULT 0") // Lade till columnDefinition = "INT DEFAULT 0" pga ett error. Det hjälpte inte
@@ -111,6 +111,8 @@ public class Runner {
         if (o instanceof Runner r){
             return this.patchNumber.equals(r.patchNumber);
         }
+        if(o instanceof Integer i)
+            return this.patchNumber.equals(i);
         return false;
     }
     @Override
@@ -119,4 +121,8 @@ public class Runner {
     }
 
 
+    @Override
+    public int compareTo(Runner runner) {
+        return patchNumber.compareTo(runner.getPatchNumber());
+    }
 }
