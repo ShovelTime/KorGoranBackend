@@ -111,9 +111,6 @@ public class RunnerTracker implements WebSocketConfigurer {
     public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
 //        Optional <se.korgoran.db.Runner> runner = runnerRepository.findById(runnerID);
 
-
-        ;
-
         if (!verifyRunner(runnerID)) {
             model.addAttribute("message", "Runner not found");
             addRunnersToPage(model);
