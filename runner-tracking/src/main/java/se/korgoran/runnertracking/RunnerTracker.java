@@ -64,7 +64,7 @@ public class RunnerTracker {
             return "mock-runner";
         }
 
-        String screenManagerURL = "http://localhost/screenqueue/screen/mock"; // URL needs to be the actual server url later?
+        String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
         MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
         params.add("runnerID", runnerID);
         params.add("checkpointID", checkpointID);

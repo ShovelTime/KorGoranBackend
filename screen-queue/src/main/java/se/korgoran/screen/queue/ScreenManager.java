@@ -282,7 +282,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     private HttpStatusCode runnerTrackerAddTrack(Integer runnerID, String userID) {
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        ResponseEntity<Void> response = client.post().uri("http://localhost/tracking/track/pretrack")
+        ResponseEntity<Void> response = client.post().uri("http://localhost:8080/tracking/track/pretrack")
                 .header("userID", userID)
                 .header("runnerID", runnerID.toString())
                 .retrieve().toBodilessEntity();
