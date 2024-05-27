@@ -6,11 +6,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.tomcat.util.http.parser.Authorization;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -21,10 +24,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
-import se.korgoran.helper.Runner;
-import se.korgoran.helper.RunnerRepository;
-import se.korgoran.helper.User;
-import se.korgoran.helper.UserRepository;
+import se.korgoran.helper.*;
 
 
 import java.io.IOException;
@@ -38,7 +38,10 @@ import java.util.*;
 public class RunnerTracker implements WebSocketConfigurer {
 
     @Autowired
+    private UserFollowedRunnerRepository userFollowedRunnerRepository;
+    @Autowired
     private RunnerRepository runnerRepository;
+
     @Autowired
     private UserRepository userRepository;
 
@@ -47,7 +50,8 @@ public class RunnerTracker implements WebSocketConfigurer {
     //Gson gson = new Gson();
     //Stinky constant, but need more info on this first.
     public static final int CHECKPOINT_COUNT = 4;
-    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<ConnPaths>>
+    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<userID>>
+    private HashMap<String, RunnerMessageWebsocketHandler> webSocketConnections = new HashMap<>();
 
     @Autowired
     private RestTemplate restTemplate;
@@ -95,7 +99,7 @@ public class RunnerTracker implements WebSocketConfigurer {
 
     @GetMapping("/mock")
     public String mock(Model model) {
-        populateRunners();
+        //populateRunners();
         addRunnersToPage(model);
         return "mock-runner";
     }
@@ -105,12 +109,35 @@ public class RunnerTracker implements WebSocketConfigurer {
         model.addAttribute("runners", runners);
     }
 
-    // Creates 20 new runners and saves it to runnerRepository
+    // Creates 150 new runners and saves it to runnerRepository
     // (they get numbers not starting from 0)
+    @EventListener(ApplicationStartedEvent.class)
+    private void SetupData()
+    {
+        populateRunners();
+        fetchPersistentData();
+    }
+
     private void populateRunners() {
-        for (int i = 1; i < 21; i++) {
+        List<Runner> runners = runnerRepository.findAll();
+        Collections.sort(runners);
+        for (int i = 1; i <= 150; i++) {
+            if(!runners.contains(i));
             Runner runner = new Runner(i, "Runner " + i);
             runnerRepository.save(runner);
+
+        }
+    }
+
+    private void fetchPersistentData()
+    {
+        Iterable<UserFollowedRunner> userFollowedRunners = userFollowedRunnerRepository.findAll();
+        for(UserFollowedRunner userFollowedRunner : userFollowedRunners) {
+            Runner runner = userFollowedRunner.getRunner();
+            User user = userFollowedRunner.getUser();
+            HashSet<String> set = registeredCallbacks.getOrDefault(runner ,new HashSet<>());
+            set.add(user.getUserId());
+            registeredCallbacks.putIfAbsent(runner, set);
         }
     }
 
@@ -130,32 +157,90 @@ public class RunnerTracker implements WebSocketConfigurer {
 //    }
 
     @PostMapping("/pretrack")
-    public void preTrack(HttpServletResponse response, @RequestHeader int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
+    public ResponseEntity<String> preTrack(@RequestHeader int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
         if(!verifyToken(token))
         {
-            response.setStatus(HttpStatus.FORBIDDEN.value());
-            return;
+            return ResponseEntity.status(HttpStatus.FORBIDDEN.value()).build();
         }
-        Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
-        if(!runnerSearch.isPresent()) {
-            response.setStatus(HttpStatus.BAD_REQUEST.value());
-            return;
+        if(verifyUser(userID) == null || !verifyRunner(runnerID))
+        {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST.value()).build();
         }
-
-        Runner runner = runnerSearch.get();
-        if (registeredCallbacks.containsKey(runner)) {
-            if(!registeredCallbacks.get(runner).contains(userID))
-            {
-                registeredCallbacks.get(runner).add(userID);
+        try {
+            Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
+            if (!runnerSearch.isPresent()) {
+                return ResponseEntity.status(HttpStatus.I_AM_A_TEAPOT).build(); // should be impossible, but you never know.
             }
-            response.setStatus(HttpStatus.ACCEPTED.value());
 
-        } else {
-            registeredCallbacks.put(runnerSearch.get(), new HashSet<>(List.of(userID)));
-            response.setStatus(HttpStatus.CREATED.value());
+            Runner runner = runnerSearch.get();
+            if (registeredCallbacks.containsKey(runner)) {
+                if (!registeredCallbacks.get(runner).contains(userID)) {
+                    registeredCallbacks.get(runner).add(userID);
+                    User user = userRepository.findById(userID).get();
+                    userFollowedRunnerRepository.save(new UserFollowedRunner(user, runner, runner.getName()));
+                }
+                return ResponseEntity.accepted().build();
+
+            } else {
+
+                registeredCallbacks.put(runnerSearch.get(), new HashSet<>(List.of(userID)));
+                User user = userRepository.findById(userID).get();
+                userFollowedRunnerRepository.save(new UserFollowedRunner(user, runner, runner.getName()));
+
+                return ResponseEntity.status(HttpStatus.CREATED).build();
+            }
         }
+        catch (Exception e)
+        {
+            return ResponseEntity.internalServerError().body(e.getMessage());
+        }
+    }
 
+    @DeleteMapping("/pretrack")
+    public ResponseEntity<String> unfollow(@RequestHeader int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
+        try {
+            if (!verifyToken(token)) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN.value()).build();
+            }
+            if (verifyUser(userID) == null || !verifyRunner(runnerID)) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST.value()).build();
+            }
 
+            Runner runner = runnerRepository.findById(runnerID).get();
+            if (registeredCallbacks.containsKey(runner)) {
+                Set<String> users = registeredCallbacks.get(runner);
+                User user = userRepository.findById(userID).get();
+                if (users.contains(userID)) {
+                    users.remove(userID);
+                    userFollowedRunnerRepository.delete(new UserFollowedRunner(user, runner, runner.getName()));
+                    if (users.isEmpty()) {
+                        registeredCallbacks.remove(runner);
+                    }
+                    return ResponseEntity.accepted().build();
+                }
+            }
+            return ResponseEntity.notFound().build();
+        }
+        catch (Exception e)
+        {
+            return ResponseEntity.internalServerError().body(e.getMessage());
+        }
+    }
+
+    public String verifyUser(String userID)
+    {
+        Optional<User> result = userRepository.findById(userID);
+        return result.isPresent() ? result.get().getName() : null;
+    }
+
+    public boolean verifyToken(String token)
+    {
+        return token.equals(env.getProperty("AUTH_KEY"));
+    }
+
+    public boolean verifyRunner(Integer runnerID)
+    {
+        return runnerRepository.findById(runnerID).isPresent();
     }
 
     @Override
@@ -165,16 +250,6 @@ public class RunnerTracker implements WebSocketConfigurer {
         registry.addHandler(beanSocket, "/ws-notify");
     }
 
-    public String verifyUser(String userID)
-    {
-        Optional<User> result = userRepository.findById(userID);
-        return result.isPresent() ? result.get().getUserId() : null;
-    }
-
-    public boolean verifyToken(String token)
-    {
-        return token.equals(env.getProperty("AUTH_KEY"));
-    }
 //    public boolean track(Integer runnerID) throws NoSuchElementException
 //    {
 //        Runner runner = null;
