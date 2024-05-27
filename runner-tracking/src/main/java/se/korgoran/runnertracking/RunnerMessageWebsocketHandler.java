@@ -8,6 +8,7 @@ import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import se.korgoran.helper.Runner;
 
 import java.io.IOException;
 
@@ -23,23 +24,16 @@ public class RunnerMessageWebsocketHandler extends TextWebSocketHandler {
     {
         this.tracker = tracker;
     }
+
+
+
+    public void send(RunnerTrackingWebSocketMessage message) throws IOException {
+        session.sendMessage(new TextMessage(message.getJSON().toString()));
+    }
+
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         this.session = session;
-
-    }
-
-    public void send(String message) throws IOException {
-        session.sendMessage(new TextMessage(message));
-    }
-
-    public void runnerCheckpointPass()
-    {
-
-    }
-    public void imageUpdate()
-    {
-
     }
 
     @Override
@@ -54,7 +48,13 @@ public class RunnerMessageWebsocketHandler extends TextWebSocketHandler {
                 session.close(CloseStatus.BAD_DATA);
             }
             this.userID = userID;
+
+            tracker.registerConnection(this);
         }
+    }
+
+    @Override public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
+        tracker.removeConnection(this);
     }
 
     public WebSocketSession getSession() {

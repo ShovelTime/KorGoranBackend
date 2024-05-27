@@ -13,12 +13,15 @@ import org.springframework.core.env.Environment;
 import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
@@ -37,76 +40,30 @@ import java.util.*;
 @Configuration
 public class RunnerTracker implements WebSocketConfigurer {
 
+    //Stinky constant, but need more info on this first.
+    public static final int CHECKPOINT_COUNT = 4;
+
     @Autowired
     private UserFollowedRunnerRepository userFollowedRunnerRepository;
     @Autowired
     private RunnerRepository runnerRepository;
-
     @Autowired
     private UserRepository userRepository;
-
-    @Autowired
-    private Environment env;
-    //Gson gson = new Gson();
-    //Stinky constant, but need more info on this first.
-    public static final int CHECKPOINT_COUNT = 4;
-    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<userID>>
-    private HashMap<String, RunnerMessageWebsocketHandler> webSocketConnections = new HashMap<>();
-
     @Autowired
     private RestTemplate restTemplate;
+    @Autowired
+    private Environment env;
 
-    // Mock Runner passing a checkpoint
-    @PostMapping("/mock")
-    public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
-//        Optional <se.korgoran.db.Runner> runner = runnerRepository.findById(runnerID);
-        Optional<Runner> runner = runnerRepository.findById(runnerID);
+    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<userID>>
+    private HashMap<String, RunnerMessageWebsocketHandler> webSocketConnections = new HashMap<>(); //userID, WebsocketSession
 
-        if (runner.isEmpty()) {
-            model.addAttribute("message", "Runner not found");
-            addRunnersToPage(model);
-            return "mock-runner";
-        } else if (runner.get().getSeenImages() > 0) {
-            model.addAttribute("message", "Runner has already been shown image");
-            addRunnersToPage(model);
-            return "mock-runner";
-        } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
-            model.addAttribute("message", "Invalid checkpoint ID");
-            addRunnersToPage(model);
-            return "mock-runner";
-        }
 
-        String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
-        MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
-        params.add("runnerID", runnerID);
-        params.add("checkpointID", checkpointID);
 
-        // This sends the runnerID and checkpointID bundled as an object and returns an int
-        // 0 means the runner had no associated image, 1 means it had
-        Integer res = restTemplate.postForObject(screenManagerURL, params, Integer.class);
-
-        if (res != null && res == 0) {
-            model.addAttribute("message", "No image associated with runner");
-            addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
-            return "mock-runner";
-        }
-        runner.get().incrementSeenImages(); // The runner has now seen 1 more image so we increment.
-        runnerRepository.save(runner.get()); // This is then updated to the database
-
-        addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
-        return "mock-runner";
-    }
-
-    @GetMapping("/mock")
-    public String mock(Model model) {
-        //populateRunners();
-        addRunnersToPage(model);
-        return "mock-runner";
-    }
-
-    private void addRunnersToPage(Model model) {
-        Iterable<Runner> runners = runnerRepository.findAll();
-        model.addAttribute("runners", runners);
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(RunnerMessageWebsocketHandler.class);
+        beanSocket.setBeanFactory(new RunnerWebsocketFactory(this));
+        registry.addHandler(beanSocket, "/ws-notify");
     }
 
     // Creates 150 new runners and saves it to runnerRepository
@@ -141,6 +98,107 @@ public class RunnerTracker implements WebSocketConfigurer {
         }
     }
 
+    // Mock Runner passing a checkpoint
+    @PostMapping("/mock")
+    public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
+//        Optional <se.korgoran.db.Runner> runner = runnerRepository.findById(runnerID);
+
+
+        ;
+
+        if (!verifyRunner(runnerID)) {
+            model.addAttribute("message", "Runner not found");
+            addRunnersToPage(model);
+            return "mock-runner";
+        }
+        Runner runner = runnerRepository.findById(runnerID).get();
+        if (runner.getSeenImages() > 0) {
+            model.addAttribute("message", "Runner has already been shown image");
+            addRunnersToPage(model);
+            return "mock-runner";
+        } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
+            model.addAttribute("message", "Invalid checkpoint ID");
+            addRunnersToPage(model);
+            return "mock-runner";
+        }
+
+
+        /*
+        String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
+        MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
+        params.add("runnerID", runnerID);
+        params.add("checkpointID", checkpointID);
+
+        // This sends the runnerID and checkpointID bundled as an object and returns an int
+        // 0 means the runner had no associated image, 1 means it had
+        Integer res = restTemplate.postForObject(screenManagerURL, params, Integer.class);
+
+        if (res != null && res == 0) {
+            model.addAttribute("message", "No image associated with runner");
+            addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
+            return "mock-runner";
+        }
+        runner.get().incrementSeenImages(); // The runner has now seen 1 more image so we increment.
+        runnerRepository.save(runner.get()); // This is then updated to the database
+        */
+
+        runner.setLastCheckpoint(checkpointID);
+        runner.incrementSeenImages();
+        runnerRepository.save(runner);
+        triggerRunnerUpdate(runner);
+
+        addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
+        return "mock-runner";
+    }
+
+    private void triggerRunnerUpdate(Runner runner) throws IOException {
+        Set<String> users = registeredCallbacks.get(runner);
+
+        if(users == null) return;
+        if(users.isEmpty()) return;
+
+        for(String userId : users) {
+            RunnerMessageWebsocketHandler messageWebsocketHandler = webSocketConnections.get(userId);
+            if(messageWebsocketHandler != null) continue; // maybe add to a queue?
+
+            messageWebsocketHandler.send(new RunnerUpdate(runner));
+        }
+    }
+
+    private void triggerScreenUpdate(Runner runner) throws IOException {
+        RestClient client = RestClient.builder()
+                .defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
+
+        RestClient.ResponseSpec result = client.post().uri("http://localhost:8080/screenqueue/screen/event")
+                .header("runnerID", runner.getName())
+                .header("checkpointID", runner.getLastCheckpoint().toString())
+                .retrieve();
+
+    }
+
+    @GetMapping("/mock")
+    public String mock(Model model) {
+        //populateRunners();
+        addRunnersToPage(model);
+        return "mock-runner";
+    }
+
+    private void addRunnersToPage(Model model) {
+        Iterable<Runner> runners = runnerRepository.findAll();
+        model.addAttribute("runners", runners);
+    }
+
+    public boolean registerConnection(RunnerMessageWebsocketHandler handler)
+    {
+        if(webSocketConnections.containsKey(handler.getConnectedUserID())) return false;
+        webSocketConnections.put(handler.getConnectedUserID(), handler);
+        return true;
+    }
+
+    public void removeConnection(RunnerMessageWebsocketHandler handler)
+    {
+        webSocketConnections.remove(handler.getConnectedUserID());
+    }
 
 //    @GetMapping("/runner/{runnerID}")
 //    public String getRunner(HttpServletResponse response, @PathVariable("runnerID") int runnerID) throws IOException {
@@ -227,28 +285,25 @@ public class RunnerTracker implements WebSocketConfigurer {
         }
     }
 
-    public String verifyUser(String userID)
+    public String verifyUser(@NonNull String userID)
     {
         Optional<User> result = userRepository.findById(userID);
         return result.isPresent() ? result.get().getName() : null;
     }
 
-    public boolean verifyToken(String token)
+    public boolean verifyToken(@NonNull String token)
     {
+        if(env.getProperty("AUTH_KEY") == null) throw new RuntimeException("AUTH_KEY Is null!");
         return token.equals(env.getProperty("AUTH_KEY"));
     }
 
     public boolean verifyRunner(Integer runnerID)
     {
+        if(runnerID == null) return false;
         return runnerRepository.findById(runnerID).isPresent();
     }
 
-    @Override
-    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(RunnerMessageWebsocketHandler.class);
-        beanSocket.setBeanFactory(new RunnerWebsocketFactory(this));
-        registry.addHandler(beanSocket, "/ws-notify");
-    }
+
 
 //    public boolean track(Integer runnerID) throws NoSuchElementException
 //    {
