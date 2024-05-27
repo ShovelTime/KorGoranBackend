@@ -47,7 +47,6 @@ public class RunnerTracker {
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
     public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
-//        Optional <se.korgoran.db.Runner> runner = runnerRepository.findById(runnerID);
         Optional<Runner> runner = runnerRepository.findById(runnerID);
 
         if (runner.isEmpty()) {
@@ -69,17 +68,20 @@ public class RunnerTracker {
         params.add("runnerID", runnerID);
         params.add("checkpointID", checkpointID);
 
-        // This sends the runnerID and checkpointID bundled as an object and returns an int
-        // 0 means the runner had no associated image, 1 means it had
-        Integer res = restTemplate.postForObject(screenManagerURL, params, Integer.class);
+        // This sends the runnerID and checkpointID to the screen manager
+        // Returns the userID that is tied to the image that was displayed, or "No image associated with runner"
+        // if runner has no associated images.
+        String res = restTemplate.postForObject(screenManagerURL, params, String.class);
 
-        if (res != null && res == 0) {
-            model.addAttribute("message", "No image associated with runner");
+        if (res != null && res.equals("No picture found")) {
+            model.addAttribute("message", res);
             addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
             return "mock-runner";
         }
-        runner.get().incrementSeenImages(); // The runner has now seen 1 more image so we increment.
+        runner.get().incrementSeenImages(); // The runner has now seen 1 more image, so we increment.
         runnerRepository.save(runner.get()); // This is then updated to the database
+
+        // Use the userID in res to send a notification to that user
 
         addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
         return "mock-runner";
