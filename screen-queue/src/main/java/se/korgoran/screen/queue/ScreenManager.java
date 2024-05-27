@@ -51,8 +51,8 @@ public class ScreenManager implements WebSocketConfigurer {
     private Environment env;
     private DBPicture latestPicture;
     private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
-    private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
-    private HashMap<Integer, HashSet<String>> trackedRunners = new HashMap<>();
+    private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>(); // checkpointID, List<Connections>
+    private HashMap<Integer, HashSet<String>> trackedRunners = new HashMap<>(); //runnerID, userID,     different from runner-tracking's list as this only tracks pictures
 
     @Autowired
     private RestTemplate restTemplate;
@@ -120,18 +120,16 @@ public class ScreenManager implements WebSocketConfigurer {
         list.remove(conn);
     }
 
+    public DBPicture getImageFromDatabase(DBPicture matcherPattern) {
+        Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
+        DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
+        return result;
+    }
 
-    @PostMapping("/runner/{runnerId}")
-    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @PathVariable String runnerId) {
-        if (!authToken.equals(env.getProperty("AUTH_KEY"))) {
-            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
-        }
 
-        JSONObject returnObject = new JSONObject();
-        returnObject.put(runnerId, runnerId);
-        //UserID required here
-        returnObject.put("displayed", true);
-        return ResponseEntity.ok(returnObject.toString());
+    @PostMapping("/event")
+    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @RequestHeader String runnerID, @RequestHeader int checkpointID ) {
+        return null;
     }
 
 
@@ -235,11 +233,7 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
 
-    public DBPicture getImageFromDatabase(DBPicture matcherPattern) {
-        Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
-        DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
-        return result;
-    }
+
 
 
     @GetMapping("/")
