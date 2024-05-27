@@ -131,7 +131,7 @@ public class RunnerTracker implements WebSocketConfigurer {
         }
 
 
-        /*
+
         String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
         MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
         params.add("runnerID", runnerID);
@@ -139,20 +139,17 @@ public class RunnerTracker implements WebSocketConfigurer {
 
         // This sends the runnerID and checkpointID bundled as an object and returns an int
         // 0 means the runner had no associated image, 1 means it had
-        Integer res = restTemplate.postForObject(screenManagerURL, params, Integer.class);
+        String res = restTemplate.postForObject(screenManagerURL, params, String.class);
 
-        if (res != null && res == 0) {
-            model.addAttribute("message", "No image associated with runner");
+        if (res != null && res.equals("No picture found")) {
+            model.addAttribute("message", res);
             addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
             return "mock-runner";
         }
-        runner.get().incrementSeenImages(); // The runner has now seen 1 more image so we increment.
-        runnerRepository.save(runner.get()); // This is then updated to the database
-        */
-
         runner.setLastCheckpoint(checkpointID);
         runner.incrementSeenImages();
         runnerRepository.save(runner);
+
         triggerRunnerUpdate(runner);
         //triggerScreenUpdate(runner);
         addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
