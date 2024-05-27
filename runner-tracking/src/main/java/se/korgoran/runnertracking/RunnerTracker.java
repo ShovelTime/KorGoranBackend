@@ -3,6 +3,7 @@ package se.korgoran.runnertracking;
 //import com.google.gson.Gson;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jdk.jshell.spi.ExecutionControl;
 import org.apache.tomcat.util.http.parser.Authorization;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -58,7 +59,6 @@ public class RunnerTracker implements WebSocketConfigurer {
     private HashMap<String, RunnerMessageWebsocketHandler> webSocketConnections = new HashMap<>(); //userID, WebsocketSession
 
 
-
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(RunnerMessageWebsocketHandler.class);
@@ -66,11 +66,20 @@ public class RunnerTracker implements WebSocketConfigurer {
         registry.addHandler(beanSocket, "/ws-notify");
     }
 
+    public boolean registerConnection(RunnerMessageWebsocketHandler handler) {
+        if (webSocketConnections.containsKey(handler.getConnectedUserID())) return false;
+        webSocketConnections.put(handler.getConnectedUserID(), handler);
+        return true;
+    }
+
+    public void removeConnection(RunnerMessageWebsocketHandler handler) {
+        webSocketConnections.remove(handler.getConnectedUserID());
+    }
+
     // Creates 150 new runners and saves it to runnerRepository
     // (they get numbers not starting from 0)
     @EventListener(ApplicationStartedEvent.class)
-    private void SetupData()
-    {
+    private void SetupData() {
         populateRunners();
         fetchPersistentData();
     }
@@ -79,20 +88,19 @@ public class RunnerTracker implements WebSocketConfigurer {
         List<Runner> runners = runnerRepository.findAll();
         Collections.sort(runners);
         for (int i = 1; i <= 150; i++) {
-            if(!runners.contains(i));
+            if (!runners.contains(i)) ;
             Runner runner = new Runner(i, "Runner " + i);
             runnerRepository.save(runner);
 
         }
     }
 
-    private void fetchPersistentData()
-    {
+    private void fetchPersistentData() {
         Iterable<UserFollowedRunner> userFollowedRunners = userFollowedRunnerRepository.findAll();
-        for(UserFollowedRunner userFollowedRunner : userFollowedRunners) {
+        for (UserFollowedRunner userFollowedRunner : userFollowedRunners) {
             Runner runner = userFollowedRunner.getRunner();
             User user = userFollowedRunner.getUser();
-            HashSet<String> set = registeredCallbacks.getOrDefault(runner ,new HashSet<>());
+            HashSet<String> set = registeredCallbacks.getOrDefault(runner, new HashSet<>());
             set.add(user.getUserId());
             registeredCallbacks.putIfAbsent(runner, set);
         }
@@ -146,7 +154,7 @@ public class RunnerTracker implements WebSocketConfigurer {
         runner.incrementSeenImages();
         runnerRepository.save(runner);
         triggerRunnerUpdate(runner);
-
+        //triggerScreenUpdate(runner);
         addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
         return "mock-runner";
     }
@@ -154,18 +162,21 @@ public class RunnerTracker implements WebSocketConfigurer {
     private void triggerRunnerUpdate(Runner runner) throws IOException {
         Set<String> users = registeredCallbacks.get(runner);
 
-        if(users == null) return;
-        if(users.isEmpty()) return;
+        if (users == null) return;
+        //Im at the point where I don't trust our current runtime to execute the conditions in the order in which they are written in the declaration, so an extra line it is.
+        if (users.isEmpty()) return;
 
-        for(String userId : users) {
+        for (String userId : users) {
             RunnerMessageWebsocketHandler messageWebsocketHandler = webSocketConnections.get(userId);
-            if(messageWebsocketHandler != null) continue; // maybe add to a queue?
+            if (messageWebsocketHandler != null) continue; // maybe add to a queue for when they connect?
 
             messageWebsocketHandler.send(new RunnerUpdate(runner));
         }
     }
 
-    private void triggerScreenUpdate(Runner runner) throws IOException {
+    private void triggerScreenUpdate(Runner runner) throws IOException, ExecutionControl.NotImplementedException {
+        throw new ExecutionControl.NotImplementedException("screen-queue can not currently handle this request!");
+        /*
         RestClient client = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
 
@@ -173,6 +184,8 @@ public class RunnerTracker implements WebSocketConfigurer {
                 .header("runnerID", runner.getName())
                 .header("checkpointID", runner.getLastCheckpoint().toString())
                 .retrieve();
+
+         */
 
     }
 
@@ -188,17 +201,6 @@ public class RunnerTracker implements WebSocketConfigurer {
         model.addAttribute("runners", runners);
     }
 
-    public boolean registerConnection(RunnerMessageWebsocketHandler handler)
-    {
-        if(webSocketConnections.containsKey(handler.getConnectedUserID())) return false;
-        webSocketConnections.put(handler.getConnectedUserID(), handler);
-        return true;
-    }
-
-    public void removeConnection(RunnerMessageWebsocketHandler handler)
-    {
-        webSocketConnections.remove(handler.getConnectedUserID());
-    }
 
 //    @GetMapping("/runner/{runnerID}")
 //    public String getRunner(HttpServletResponse response, @PathVariable("runnerID") int runnerID) throws IOException {
@@ -216,12 +218,10 @@ public class RunnerTracker implements WebSocketConfigurer {
 
     @PostMapping("/pretrack")
     public ResponseEntity<String> preTrack(@RequestHeader int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
-        if(!verifyToken(token))
-        {
+        if (!verifyToken(token)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN.value()).build();
         }
-        if(verifyUser(userID) == null || !verifyRunner(runnerID))
-        {
+        if (verifyUser(userID) == null || !verifyRunner(runnerID)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST.value()).build();
         }
         try {
@@ -247,9 +247,7 @@ public class RunnerTracker implements WebSocketConfigurer {
 
                 return ResponseEntity.status(HttpStatus.CREATED).build();
             }
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             return ResponseEntity.internalServerError().body(e.getMessage());
         }
     }
@@ -278,31 +276,25 @@ public class RunnerTracker implements WebSocketConfigurer {
                 }
             }
             return ResponseEntity.notFound().build();
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             return ResponseEntity.internalServerError().body(e.getMessage());
         }
     }
 
-    public String verifyUser(@NonNull String userID)
-    {
+    public String verifyUser(@NonNull String userID) {
         Optional<User> result = userRepository.findById(userID);
         return result.isPresent() ? result.get().getName() : null;
     }
 
-    public boolean verifyToken(@NonNull String token)
-    {
-        if(env.getProperty("AUTH_KEY") == null) throw new RuntimeException("AUTH_KEY Is null!");
+    public boolean verifyToken(@NonNull String token) {
+        if (env.getProperty("AUTH_KEY") == null) throw new RuntimeException("AUTH_KEY Is null!");
         return token.equals(env.getProperty("AUTH_KEY"));
     }
 
-    public boolean verifyRunner(Integer runnerID)
-    {
-        if(runnerID == null) return false;
+    public boolean verifyRunner(Integer runnerID) {
+        if (runnerID == null) return false;
         return runnerRepository.findById(runnerID).isPresent();
     }
-
 
 
 //    public boolean track(Integer runnerID) throws NoSuchElementException
