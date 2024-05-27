@@ -3,6 +3,7 @@ package se.korgoran.runnertracking;
 //import com.google.gson.Gson;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jdk.jshell.spi.ExecutionControl;
 import org.apache.tomcat.util.http.parser.Authorization;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -13,14 +14,20 @@ import org.springframework.core.env.Environment;
 import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Controller;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.ui.Model;
+import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
+import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
 import se.korgoran.helper.*;
 
 
@@ -32,37 +39,85 @@ import java.util.*;
 @RequestMapping("/track")
 @Controller
 @Configuration
-public class RunnerTracker {
+public class RunnerTracker implements WebSocketConfigurer {
+
+    //Stinky constant, but need more info on this first.
+    public static final int CHECKPOINT_COUNT = 4;
 
     @Autowired
     private UserFollowedRunnerRepository userFollowedRunnerRepository;
     @Autowired
+    private RunnerRepository runnerRepository;
+    @Autowired
     private UserRepository userRepository;
     @Autowired
-    private RunnerRepository runnerRepository;
-
+    private RestTemplate restTemplate;
     @Autowired
     private Environment env;
-    //Gson gson = new Gson();
-    //Stinky constant, but need more info on this first.
-    public static final int CHECKPOINT_COUNT = 4;
-    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<userID>>
-    private HashMap<String, RunnerMessageWebsocketHandler> webSocketConnections = new HashMap<>();
 
-    @Autowired
-    private RestTemplate restTemplate;
+    private HashMap<Runner, HashSet<String>> registeredCallbacks = new HashMap<>(); //<RunnerID, List<userID>>
+    private HashMap<String, RunnerMessageWebsocketHandler> webSocketConnections = new HashMap<>(); //userID, WebsocketSession
+
+
+    @Override
+    public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
+        PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(RunnerMessageWebsocketHandler.class);
+        beanSocket.setBeanFactory(new RunnerWebsocketFactory(this));
+        registry.addHandler(beanSocket, "/ws-notify");
+    }
+
+    public boolean registerConnection(RunnerMessageWebsocketHandler handler) {
+        if (webSocketConnections.containsKey(handler.getConnectedUserID())) return false;
+        webSocketConnections.put(handler.getConnectedUserID(), handler);
+        return true;
+    }
+
+    public void removeConnection(RunnerMessageWebsocketHandler handler) {
+        webSocketConnections.remove(handler.getConnectedUserID());
+    }
+
+    // Creates 150 new runners and saves it to runnerRepository
+    // (they get numbers not starting from 0)
+    @EventListener(ApplicationStartedEvent.class)
+    private void SetupData() {
+        populateRunners();
+        fetchPersistentData();
+    }
+
+    private void populateRunners() {
+        List<Runner> runners = runnerRepository.findAll();
+        Collections.sort(runners);
+        for (int i = 1; i <= 150; i++) {
+            if (!runners.contains(i)) ;
+            Runner runner = new Runner(i, "Runner " + i);
+            runnerRepository.save(runner);
+
+        }
+    }
+
+    private void fetchPersistentData() {
+        Iterable<UserFollowedRunner> userFollowedRunners = userFollowedRunnerRepository.findAll();
+        for (UserFollowedRunner userFollowedRunner : userFollowedRunners) {
+            Runner runner = userFollowedRunner.getRunner();
+            User user = userFollowedRunner.getUser();
+            HashSet<String> set = registeredCallbacks.getOrDefault(runner, new HashSet<>());
+            set.add(user.getUserId());
+            registeredCallbacks.putIfAbsent(runner, set);
+        }
+    }
 
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
     public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
 //        Optional <se.korgoran.db.Runner> runner = runnerRepository.findById(runnerID);
-        Optional<Runner> runner = runnerRepository.findById(runnerID);
 
-        if (runner.isEmpty()) {
+        if (!verifyRunner(runnerID)) {
             model.addAttribute("message", "Runner not found");
             addRunnersToPage(model);
             return "mock-runner";
-        } else if (runner.get().getSeenImages() > 0) {
+        }
+        Runner runner = runnerRepository.findById(runnerID).get();
+        if (runner.getSeenImages() > 0) {
             model.addAttribute("message", "Runner has already been shown image");
             addRunnersToPage(model);
             return "mock-runner";
@@ -72,6 +127,8 @@ public class RunnerTracker {
             return "mock-runner";
         }
 
+
+
         String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
         MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
         params.add("runnerID", runnerID);
@@ -79,18 +136,51 @@ public class RunnerTracker {
 
         // This sends the runnerID and checkpointID bundled as an object and returns an int
         // 0 means the runner had no associated image, 1 means it had
-        Integer res = restTemplate.postForObject(screenManagerURL, params, Integer.class);
+        String res = restTemplate.postForObject(screenManagerURL, params, String.class);
 
-        if (res != null && res == 0) {
-            model.addAttribute("message", "No image associated with runner");
+        if (res != null && res.equals("No picture found")) {
+            model.addAttribute("message", res);
             addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
             return "mock-runner";
         }
-        runner.get().incrementSeenImages(); // The runner has now seen 1 more image so we increment.
-        runnerRepository.save(runner.get()); // This is then updated to the database
+        runner.setLastCheckpoint(checkpointID);
+        runner.incrementSeenImages();
+        runnerRepository.save(runner);
 
+        triggerRunnerUpdate(runner);
+        //triggerScreenUpdate(runner);
         addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
         return "mock-runner";
+    }
+
+    private void triggerRunnerUpdate(Runner runner) throws IOException {
+        Set<String> users = registeredCallbacks.get(runner);
+
+        if (users == null) return;
+        //Im at the point where I don't trust our current runtime to execute the conditions in the order in which they are written in the declaration, so an extra line it is.
+        if (users.isEmpty()) return;
+
+        for (String userId : users) {
+            RunnerMessageWebsocketHandler messageWebsocketHandler = webSocketConnections.get(userId);
+            if (messageWebsocketHandler != null) continue; // maybe add to a queue for when they connect?
+
+            messageWebsocketHandler.send(new RunnerUpdate(runner));
+        }
+    }
+
+    private void triggerScreenUpdate(Runner runner) throws IOException, ExecutionControl.NotImplementedException {
+        throw new ExecutionControl.NotImplementedException("screen-queue can not currently handle this request!");
+        /*
+        RestClient client = RestClient.builder()
+                .defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
+
+        RestClient.ResponseSpec result = client.post().uri("http://localhost:8080/screenqueue/screen/event")
+                .header("runnerID", runner.getName())
+                .header("checkpointID", runner.getLastCheckpoint().toString())
+                .retrieve();
+
+         */
+
     }
 
     @GetMapping("/mock")
@@ -103,38 +193,6 @@ public class RunnerTracker {
     private void addRunnersToPage(Model model) {
         Iterable<Runner> runners = runnerRepository.findAll();
         model.addAttribute("runners", runners);
-    }
-
-    // Creates 150 new runners and saves it to runnerRepository
-    // (they get numbers not starting from 0)
-    @EventListener(ApplicationStartedEvent.class)
-    private void SetupData()
-    {
-        populateRunners();
-        fetchPersistentData();
-    }
-
-    private void populateRunners() {
-        List<Runner> runners = runnerRepository.findAll();
-        Collections.sort(runners);
-        for (int i = 1; i <= 150; i++) {
-            if(!runners.contains(i));
-            Runner runner = new Runner(i, "Runner " + i);
-            runnerRepository.save(runner);
-
-        }
-    }
-
-    private void fetchPersistentData()
-    {
-        Iterable<UserFollowedRunner> userFollowedRunners = userFollowedRunnerRepository.findAll();
-        for(UserFollowedRunner userFollowedRunner : userFollowedRunners) {
-            Runner runner = userFollowedRunner.getRunner();
-            User user = userFollowedRunner.getUser();
-            HashSet<String> set = registeredCallbacks.getOrDefault(runner ,new HashSet<>());
-            set.add(user.getUserId());
-            registeredCallbacks.putIfAbsent(runner, set);
-        }
     }
 
 
@@ -154,12 +212,10 @@ public class RunnerTracker {
 
     @PostMapping("/pretrack")
     public ResponseEntity<String> preTrack(@RequestHeader int runnerID, @RequestHeader String userID, @RequestHeader("Authorization") String token) throws IOException {
-        if(!verifyToken(token))
-        {
+        if (!verifyToken(token)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN.value()).build();
         }
-        if(verifyUser(userID) == null || !verifyRunner(runnerID))
-        {
+        if (verifyUser(userID) == null || !verifyRunner(runnerID)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST.value()).build();
         }
         try {
@@ -185,9 +241,7 @@ public class RunnerTracker {
 
                 return ResponseEntity.status(HttpStatus.CREATED).build();
             }
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             return ResponseEntity.internalServerError().body(e.getMessage());
         }
     }
@@ -216,28 +270,26 @@ public class RunnerTracker {
                 }
             }
             return ResponseEntity.notFound().build();
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             return ResponseEntity.internalServerError().body(e.getMessage());
         }
     }
 
-    public String verifyUser(String userID)
-    {
+    public String verifyUser(@NonNull String userID) {
         Optional<User> result = userRepository.findById(userID);
         return result.isPresent() ? result.get().getName() : null;
     }
 
-    public boolean verifyToken(String token)
-    {
+    public boolean verifyToken(@NonNull String token) {
+        if (env.getProperty("AUTH_KEY") == null) throw new RuntimeException("AUTH_KEY Is null!");
         return token.equals(env.getProperty("AUTH_KEY"));
     }
 
-    public boolean verifyRunner(Integer runnerID)
-    {
+    public boolean verifyRunner(Integer runnerID) {
+        if (runnerID == null) return false;
         return runnerRepository.findById(runnerID).isPresent();
     }
+
 
 //    public boolean track(Integer runnerID) throws NoSuchElementException
 //    {

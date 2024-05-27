@@ -59,21 +59,17 @@ public class ScreenManager implements WebSocketConfigurer {
 
     @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @ResponseBody
-    public Integer displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
-
+    public String displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
         // Get the first image associated with the runner
         Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
         List<DBPicture> results = pictureRepository.findAll(matcher);
-        DBPicture result = results.get(0);
-        if (result == null) {
-            return 0;
+        DBPicture image = results.get(0);
+        if (image == null) {
+            return "No image associated with runner";
         }
+        screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(image); // Sends image to checkpoint
 
-        screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(result);
-
-        // Put stuff here to notify the user that the image was shown?
-
-        return 1;
+        return image.getUserID();
     }
 
     @GetMapping("/mock")
