@@ -4,6 +4,7 @@ import jakarta.servlet.ServletContext;
 import org.apache.catalina.connector.Connector;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
@@ -20,6 +21,11 @@ public class ScreenQueue extends SpringBootServletInitializer implements Servlet
 
         java.util.logging.Logger.getLogger("org.apache").setLevel(java.util.logging.Level.ALL);
         SpringApplication.run(ScreenQueue.class, args);
+    }
+    @Override
+
+    protected SpringApplicationBuilder configure(SpringApplicationBuilder builder) {
+        return builder.sources(ScreenQueue.class);
     }
 /*
     @Bean
