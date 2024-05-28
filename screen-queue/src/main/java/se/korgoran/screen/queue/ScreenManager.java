@@ -72,10 +72,13 @@ public class ScreenManager implements WebSocketConfigurer {
         return image.getUserID();
     }
 
+    /*
     @GetMapping("/mock")
     public String mock() {
         return "mock-runner";
     }
+
+    */
 
 
     @Override
