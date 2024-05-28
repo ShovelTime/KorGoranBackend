@@ -48,6 +48,10 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
         <!-- Spring data JPA -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -103,5 +107,6 @@
         <maven.compiler.target>21</maven.compiler.target>
         <spring-boot.build-image.imageName>com.server/example/echo</spring-boot.build-image.imageName>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <RESOURCE_PATH>${project.basedir}/src/main/resources</RESOURCE_PATH>
     </properties>
 </project>
