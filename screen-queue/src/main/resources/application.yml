@@ -1,2 +1,4 @@
 AUTH_KEY:
   '@env.AUTH_KEY@'
+RANDOM_SPONSOR:
+  '@env.RANDOM_SPONSOR'
