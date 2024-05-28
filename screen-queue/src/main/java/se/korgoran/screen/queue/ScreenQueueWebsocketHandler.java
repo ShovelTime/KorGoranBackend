@@ -26,6 +26,7 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
         String res = "data:" + picture.getImageType() + ";base64," + Base64.getEncoder().encodeToString(picture.getImageData());
         TextMessage msg = new TextMessage(res.getBytes());
         webSocketSession.sendMessage(msg);
+
         return true;
 
     }
@@ -55,7 +56,13 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
         if (oldCheckpointID < 0) {
             checkpointManager = manager.registerScreenConnection(this, num);
         }
-        this.send(manager.getLatestPicture());
+        else {
+            if(checkpointID != oldCheckpointID)
+            {
+                checkpointManager = manager.swapCheckpointRegistration(this, oldCheckpointID, checkpointID);
+            }
+        }
+        //this.send(manager.getLatestPicture());
 
     }
 
