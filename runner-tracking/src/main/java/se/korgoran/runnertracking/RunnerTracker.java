@@ -89,9 +89,12 @@ public class RunnerTracker implements WebSocketConfigurer {
         List<Runner> runners = runnerRepository.findAll();
         Collections.sort(runners);
         for (int i = 1; i <= 150; i++) {
-            if (!runners.contains(i)) ;
-            Runner runner = new Runner(i, "Runner " + i);
-            runnerRepository.save(runner);
+            if (!runners.contains(i))
+            {
+                Runner runner = new Runner(i, "Runner " + i);
+                runnerRepository.save(runner);
+            }
+
 
         }
     }
