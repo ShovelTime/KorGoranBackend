@@ -19,7 +19,6 @@ public class ScreenSecurityConfiguration {
                 .authorizeHttpRequests((auth) -> auth.requestMatchers("/ws-swapper").permitAll())
                 .authorizeHttpRequests((auth) -> auth.anyRequest().permitAll())
                 .sessionManagement((sess) -> sess.disable())
-                .requiresChannel((ht) -> ht.anyRequest().requiresInsecure())
                 .httpBasic(withDefaults());
 
         http.csrf((csrf) -> csrf.disable());
