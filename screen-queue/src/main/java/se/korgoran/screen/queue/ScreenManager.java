@@ -104,7 +104,7 @@ public class ScreenManager implements WebSocketConfigurer {
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         PerConnectionWebSocketHandler beanSocket = new PerConnectionWebSocketHandler(ScreenQueueWebsocketHandler.class);
         beanSocket.setBeanFactory(new ScreenQueueWebsocketHandlerAutowiredBeanFactory(this));
-        registry.addHandler(beanSocket, "/ws-swapper");
+        registry.addHandler(beanSocket, "/screenqueue/ws-swapper");
 
     }
 
