@@ -13,14 +13,14 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
 
     private ScreenManager manager;
     private WebSocketSession webSocketSession;
-    private int screenID = -1;
+    private ImageSelector checkpointManager = null;
     private int checkpointID = -1;
 
     public ScreenQueueWebsocketHandler(ScreenManager manager) {
         this.manager = manager;
     }
 
-    public boolean send(DBPicture picture) throws IOException {
+    public synchronized boolean send(DBPicture picture) throws IOException {
         if (webSocketSession == null) throw new IOException("Websocket session is unavailable!");
         if (!webSocketSession.isOpen()) throw new IOException("Websocket connection is not open!");
         String res = "data:" + picture.getImageType() + ";base64," + Base64.getEncoder().encodeToString(picture.getImageData());
@@ -30,7 +30,7 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
 
     }
 
-    public boolean registerCheckpointID(int checkpoint) {
+    public synchronized boolean registerCheckpointID(int checkpoint) {
         if (checkpoint < 0)
         {
             return false;
@@ -40,52 +40,51 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
     }
 
     @Override
-    public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+    public synchronized void afterConnectionEstablished(WebSocketSession session) throws Exception {
         this.webSocketSession = session;
         System.out.println("WS Connection established");
 
     }
 
     @Override
-    public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
+    public synchronized void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
 
         int num = Integer.parseInt((String) message.getPayload());
         int oldCheckpointID = checkpointID;
         if(!registerCheckpointID(num)) return; //dont allow it to set a negative checkpoint number.
         if (oldCheckpointID < 0) {
-            screenID = manager.registerScreenConnection(this, num);
-        } else {
-            manager.swapCheckpointRegistration(this, checkpointID, num);
+            checkpointManager = manager.registerScreenConnection(this, num);
         }
-
         this.send(manager.getLatestPicture());
 
     }
 
-    public int getCheckpointID() {
+    public synchronized int getCheckpointID() {
         return checkpointID;
     }
 
-    public int getScreenID() {
-        return screenID;
-    }
-
-    public ScreenManager getManager() {
+    public synchronized ScreenManager getManager() {
         return manager;
     }
 
     @Override
-    public void handleTransportError(WebSocketSession session, Throwable exception) throws Exception {
+    public synchronized void handleTransportError(WebSocketSession session, Throwable exception) throws Exception {
 
     }
 
     @Override
-    public void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) throws Exception {
+    public synchronized void afterConnectionClosed(WebSocketSession session, CloseStatus closeStatus) throws Exception {
         manager.removeScreen(this, checkpointID);
     }
 
     @Override
-    public boolean supportsPartialMessages() {
+    protected synchronized void handlePongMessage(WebSocketSession session, PongMessage pongMessage) throws Exception {
+        super.handlePongMessage(session, pongMessage);
+    }
+
+
+    @Override
+    public synchronized boolean supportsPartialMessages() {
         return false;
     }
 }
