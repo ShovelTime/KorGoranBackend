@@ -63,10 +63,10 @@ public class ScreenManager implements WebSocketConfigurer {
         // Get the first image associated with the runner
         Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
         List<DBPicture> results = pictureRepository.findAll(matcher);
-        DBPicture image = results.get(0);
-        if (image == null) {
-            return "No image associated with runner";
+        if(results == null || results.isEmpty()) {
+            return "No images found with this associated runner!";
         }
+        DBPicture image = results.get(0);
         screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(image); // Sends image to checkpoint
 
         return image.getUserID();
