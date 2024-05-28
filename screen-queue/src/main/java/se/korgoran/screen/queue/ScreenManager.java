@@ -79,9 +79,12 @@ public class ScreenManager implements WebSocketConfigurer {
             List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.get(Integer.parseInt(checkpointID));
             if(list == null || list.isEmpty())
             {
-                return "No screens at selected checkpoint!";
+                return "No screens currently connected at selected checkpoint!";
             }
             list.get(0).send(image);
+        }
+        else {
+            return "No screens currently connected at selected checkpoint!";
         }
          // Sends image to checkpoint
 
