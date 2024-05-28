@@ -89,12 +89,9 @@ public class RunnerTracker implements WebSocketConfigurer {
         List<Runner> runners = runnerRepository.findAll();
         Collections.sort(runners);
         for (int i = 1; i <= 150; i++) {
-            if (!runners.contains(i))
-            {
-                Runner runner = new Runner(i, "Runner " + i);
-                runnerRepository.save(runner);
-            }
-
+            if (!runners.contains(i)) ;
+            Runner runner = new Runner(i, "Runner " + i);
+            runnerRepository.save(runner);
 
         }
     }
@@ -112,59 +109,56 @@ public class RunnerTracker implements WebSocketConfigurer {
 
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
-    public ResponseEntity<String> sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) {
+    public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
 //        Optional <se.korgoran.db.Runner> runner = runnerRepository.findById(runnerID);
+
+        if (!verifyRunner(runnerID)) {
+            model.addAttribute("message", "Runner not found");
+            addRunnersToPage(model);
+            return "mock-runner";
+        }
+        Runner runner = runnerRepository.findById(runnerID).get();
+        if (runner.getSeenImages() > 0) {
+            model.addAttribute("message", "Runner has already been shown image");
+            addRunnersToPage(model);
+            return "mock-runner";
+        } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
+            model.addAttribute("message", "Invalid checkpoint ID");
+            addRunnersToPage(model);
+            return "mock-runner";
+        }
+
+
+
+        String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
+        MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
+        params.add("runnerID", runnerID);
+        params.add("checkpointID", checkpointID);
+        String res;
+
         try {
-            if (!verifyRunner(runnerID)) {
-                model.addAttribute("message", "Runner not found");
-                addRunnersToPage(model);
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("mock-runner");
-            }
-            Runner runner = runnerRepository.findById(runnerID).get();
-            if (runner.getSeenImages() > 0) {
-                model.addAttribute("message", "Runner has already been shown image");
-                addRunnersToPage(model);
-                return ResponseEntity.badRequest().body("Runner has already been shown image");
-            } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
-                model.addAttribute("message", "Invalid checkpoint ID");
-                addRunnersToPage(model);
-                return ResponseEntity.badRequest().body("Invalid checkpoint ID");
-            }
-
-
-            String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
-            MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
-            params.add("runnerID", runnerID);
-            params.add("checkpointID", checkpointID);
-            String res;
-
-            try {
-                // This sends the runnerID and checkpointID bundled as an object and returns an int
-                // 0 means the runner had no associated image, 1 means it had
-                res = restTemplate.postForObject(screenManagerURL, params, String.class);
-            } catch (RestClientException e) {
-                res = e.getMessage();
-                return ResponseEntity.internalServerError().body(res);
-            }
-
-            if (res != null && res.equals("No picture found")) {
-                model.addAttribute("message", res);
-                addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
-                return ResponseEntity.ok("mock-runner");
-            }
-            runner.setLastCheckpoint(checkpointID);
-            runner.incrementSeenImages();
-            runnerRepository.save(runner);
-
-            triggerRunnerUpdate(runner);
-            //triggerScreenUpdate(runner);
-            addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
-            return ResponseEntity.ok("mock-runner");
+            // This sends the runnerID and checkpointID bundled as an object and returns an int
+            // 0 means the runner had no associated image, 1 means it had
+            res = restTemplate.postForObject(screenManagerURL, params, String.class);
         }
-        catch (Exception e)
+        catch (RestClientException e)
         {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+            res = e.getMessage();
         }
+
+        if (res != null && res.equals("No picture found")) {
+            model.addAttribute("message", res);
+            addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
+            return "mock-runner";
+        }
+        runner.setLastCheckpoint(checkpointID);
+        runner.incrementSeenImages();
+        runnerRepository.save(runner);
+
+        triggerRunnerUpdate(runner);
+        //triggerScreenUpdate(runner);
+        addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
+        return "mock-runner";
     }
 
     private void triggerRunnerUpdate(Runner runner) throws IOException {
