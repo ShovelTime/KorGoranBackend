@@ -21,7 +21,7 @@ public class ScreenQueue extends SpringBootServletInitializer implements Servlet
         java.util.logging.Logger.getLogger("org.apache").setLevel(java.util.logging.Level.ALL);
         SpringApplication.run(ScreenQueue.class, args);
     }
-
+/*
     @Bean
     public WebServerFactoryCustomizer<TomcatServletWebServerFactory> servletContainer() {
         return server -> {
@@ -35,6 +35,8 @@ public class ScreenQueue extends SpringBootServletInitializer implements Servlet
         connector.setPort(8080);
         return connector;
     }
+
+ */
 
     @Override
     public void setServletContext(ServletContext servletContext) {
