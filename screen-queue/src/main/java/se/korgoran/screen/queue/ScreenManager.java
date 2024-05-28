@@ -61,21 +61,43 @@ public class ScreenManager implements WebSocketConfigurer {
     @ResponseBody
     public String displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
         // Get the first image associated with the runner
-        Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
-        List<DBPicture> results = pictureRepository.findAll(matcher);
-        DBPicture image = results.get(0);
-        if (image == null) {
-            return "No image associated with runner";
+        List<DBPicture> results;
+        try {
+            Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
+            results = pictureRepository.findAll(matcher);
         }
-        screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(image); // Sends image to checkpoint
+        catch(Exception e)
+        {
+            return e.getMessage();
+        }
+        if(results == null || results.isEmpty()) {
+            return "No images found with this associated runner!";
+        }
+        DBPicture image = results.get(0);
+        if(screenCheckpointConnection.containsKey(Integer.parseInt(checkpointID)))
+        {
+            List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.get(Integer.parseInt(checkpointID));
+            if(list == null || list.isEmpty())
+            {
+                return "No screens currently connected at selected checkpoint!";
+            }
+            list.get(0).send(image);
+        }
+        else {
+            return "No screens currently connected at selected checkpoint!";
+        }
+         // Sends image to checkpoint
 
         return image.getUserID();
     }
 
+    /*
     @GetMapping("/mock")
     public String mock() {
         return "mock-runner";
     }
+
+    */
 
 
     @Override
