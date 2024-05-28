@@ -140,13 +140,15 @@ public class RunnerTracker implements WebSocketConfigurer {
             // This sends the runnerID and checkpointID bundled as an object and returns an int
             // 0 means the runner had no associated image, 1 means it had
             res = restTemplate.postForObject(screenManagerURL, params, String.class);
+            System.out.println("Message: " + res);
         }
         catch (RestClientException e)
         {
+            System.out.println(e.getMessage());
             res = e.getMessage();
         }
 
-        if (res != null && res.equals("No picture found")) {
+        if (res != null) {
             model.addAttribute("message", res);
             addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
             return "mock-runner";
