@@ -115,17 +115,17 @@ public class RunnerTracker implements WebSocketConfigurer {
             if (!verifyRunner(runnerID)) {
                 model.addAttribute("message", "Runner not found");
                 addRunnersToPage(model);
-                return ResponseEntity.ok("mock-runner");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("mock-runner");
             }
             Runner runner = runnerRepository.findById(runnerID).get();
             if (runner.getSeenImages() > 0) {
                 model.addAttribute("message", "Runner has already been shown image");
                 addRunnersToPage(model);
-                return ResponseEntity.ok("mock-runner");
+                return ResponseEntity.badRequest().body("Runner has already been shown image");
             } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
                 model.addAttribute("message", "Invalid checkpoint ID");
                 addRunnersToPage(model);
-                return ResponseEntity.ok("mock-runner");
+                return ResponseEntity.badRequest().body("Invalid checkpoint ID");
             }
 
 
@@ -141,6 +141,7 @@ public class RunnerTracker implements WebSocketConfigurer {
                 res = restTemplate.postForObject(screenManagerURL, params, String.class);
             } catch (RestClientException e) {
                 res = e.getMessage();
+                return ResponseEntity.internalServerError().body(res);
             }
 
             if (res != null && res.equals("No picture found")) {
