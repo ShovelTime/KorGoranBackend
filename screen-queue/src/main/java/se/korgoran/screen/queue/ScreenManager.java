@@ -125,7 +125,7 @@ public class ScreenManager implements WebSocketConfigurer {
     private void listenForImageDisplays()
     {
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        RestClient.RequestBodySpec spec = client.post().uri("http://localhost:8080/track/displayed");
+        RestClient.RequestBodySpec spec = client.post().uri("http://localhost:8080/tracking/track/displayed");
 
         while(true)
         {
@@ -409,7 +409,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     private ResponseEntity<String> runnerTrackerAddTrack(Integer runnerID, String userID) {
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        RestClient.ResponseSpec response = client.post().uri("http://localhost:8080/track/pretrack")
+        RestClient.ResponseSpec response = client.post().uri("http://localhost:8080/tracking/track/pretrack")
                 .header("userID", userID)
                 .header("runnerID", runnerID.toString())
                 .retrieve();

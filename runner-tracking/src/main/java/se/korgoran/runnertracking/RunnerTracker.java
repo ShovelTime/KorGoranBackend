@@ -185,7 +185,7 @@ public class RunnerTracker implements WebSocketConfigurer {
         RestClient client = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
 
-        return client.post().uri("http://localhost:8080/screen/event")
+        return client.post().uri("http://localhost:8080/screenqueue/screen/event")
                 .header("runnerID", runner.getPatchNumber().toString())
                 .header("checkpointID", runner.getLastCheckpoint().toString())
                 .retrieve().toEntity(String.class).getBody();
