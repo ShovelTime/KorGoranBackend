@@ -15,6 +15,8 @@ import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+
 import org.springframework.context.event.EventListener;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.ServletContextAware;
@@ -22,8 +24,16 @@ import org.springframework.web.context.ServletContextAware;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+
+import java.util.concurrent.Executor;
+
 @Configuration
 @SpringBootApplication
+@EnableAsync
 public class ScreenQueue extends SpringBootServletInitializer implements ServletContextAware {
 
     @Value("${FIREBASE_PKEY}")
@@ -71,4 +81,15 @@ public class ScreenQueue extends SpringBootServletInitializer implements Servlet
         ScreenQueue.context = context;
 
     }
+    @Bean
+    public Executor taskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(ScreenManager.CHECKPOINT_COUNT);
+        executor.setMaxPoolSize(ScreenManager.CHECKPOINT_COUNT * 3);
+        executor.setQueueCapacity(500);
+        executor.setThreadNamePrefix("ImageUpdate-");
+        executor.initialize();
+        return executor;
+    }
+
 }
