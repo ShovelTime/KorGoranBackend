@@ -58,7 +58,7 @@ public class ScreenQueueWebsocketHandler extends TextWebSocketHandler {
             manager.swapCheckpointRegistration(this, checkpointID, num);
         }
 
-        this.send(manager.getLatestPicture());
+        //this.send(manager.getLatestPicture());
 
     }
 
