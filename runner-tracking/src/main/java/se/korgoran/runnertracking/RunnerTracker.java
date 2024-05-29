@@ -172,7 +172,7 @@ public class RunnerTracker implements WebSocketConfigurer {
 
         for (String userId : users) {
             RunnerMessageWebsocketHandler messageWebsocketHandler = webSocketConnections.get(userId);
-            if (messageWebsocketHandler != null) continue; // maybe add to a queue for when they connect?
+            if (messageWebsocketHandler == null) continue; // maybe add to a queue for when they connect?
 
             messageWebsocketHandler.send(new RunnerUpdate(runner));
         }
