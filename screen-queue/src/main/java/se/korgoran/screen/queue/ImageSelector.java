@@ -279,6 +279,7 @@ public class ImageSelector extends Thread {
     {
         synchronized (checkpointScreens)
         {
+            if(!checkpointScreens.contains(handler)) return;
             checkpointScreens.remove(handler);
         }
         System.out.println("Screen removed from Checkpoint" + checkpointID);
