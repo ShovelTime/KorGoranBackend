@@ -4,13 +4,14 @@ import org.json.JSONObject;
 
 public class ImageUpdate implements RunnerTrackingWebSocketMessage {
 
-    int pictureID, runnerID;
-    boolean displayed; //true if show, false if removed.
+    long pictureID;
+    int runnerID, checkpointID;
+     //true if show, false if removed.
 
-    public ImageUpdate(int pictureID, int runnerID, boolean displayed) {
+    public ImageUpdate(long pictureID, int runnerID, int checkpointID) {
         this.pictureID = pictureID;
         this.runnerID = runnerID;
-        this.displayed = displayed;
+        this.checkpointID = checkpointID;
     }
 
     @Override
@@ -18,7 +19,7 @@ public class ImageUpdate implements RunnerTrackingWebSocketMessage {
         JSONObject result = new JSONObject();
         result.put("pictureID", pictureID);
         result.put("runnerID", runnerID);
-        result.put("displayed", displayed);
+        result.put("checkpointID", checkpointID);
         return result;
     }
 }
