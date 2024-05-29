@@ -118,11 +118,12 @@ public class RunnerTracker implements WebSocketConfigurer {
             return "mock-runner";
         }
         Runner runner = runnerRepository.findById(runnerID).get();
+        /*
         if (runner.getSeenImages() > 0) {
             model.addAttribute("message", "Runner has already been shown image");
             addRunnersToPage(model);
             return "mock-runner";
-        } else if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
+        } else*/ if (checkpointID < 1 || checkpointID > CHECKPOINT_COUNT) {
             model.addAttribute("message", "Invalid checkpoint ID");
             addRunnersToPage(model);
             return "mock-runner";
@@ -184,8 +185,8 @@ public class RunnerTracker implements WebSocketConfigurer {
         RestClient client = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
 
-        return client.post().uri("http://localhost:8080/screenqueue/screen/event")
-                .header("runnerID", runner.getName())
+        return client.post().uri("http://localhost:8080/screen/event")
+                .header("runnerID", runner.getPatchNumber().toString())
                 .header("checkpointID", runner.getLastCheckpoint().toString())
                 .retrieve().toEntity(String.class).getBody();
 

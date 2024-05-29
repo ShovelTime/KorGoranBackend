@@ -48,6 +48,8 @@ public class ScreenManager implements WebSocketConfigurer {
     public static final int CHECKPOINT_COUNT = 4;
 
     @Autowired
+    private UserFollowedRunnerRepository userFollowedRunnerRepository;
+    @Autowired
     private PictureRepository pictureRepository;
     @Autowired
     private UserRepository userRepository;
@@ -65,8 +67,21 @@ public class ScreenManager implements WebSocketConfigurer {
     @EventListener(ApplicationStartedEvent.class)
     public void start()
     {
+        fetchFollowedRunners();
         int amountImported = getDefaultImages();
         startThreads(amountImported);
+    }
+
+    private void fetchFollowedRunners()
+    {
+        List<UserFollowedRunner> runners = userFollowedRunnerRepository.findAll();
+        for(UserFollowedRunner runner : runners)
+        {
+            HashSet<String> userSet = trackedRunners.getOrDefault(runner.getRunner().getPatchNumber(), new HashSet<>());
+            userSet.add(runner.getUser().getUserId());
+            trackedRunners.putIfAbsent(runner.getRunner().getPatchNumber(), userSet);
+        }
+
     }
 
     private int getDefaultImages()
