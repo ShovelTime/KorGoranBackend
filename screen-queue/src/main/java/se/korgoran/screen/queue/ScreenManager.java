@@ -112,6 +112,8 @@ public class ScreenManager implements WebSocketConfigurer {
     //ONLY EXECUTE OUTSIDE OF MAIN THREAD!
     private void listenForImageDisplays()
     {
+        RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
+        RestClient.RequestBodySpec spec = client.post().uri("http://localhost:8080/tracking/track/displayed");
         while(true)
         {
             ImageDisplayReport event;
@@ -119,6 +121,16 @@ public class ScreenManager implements WebSocketConfigurer {
                 event = displayedQueue.take();
                 // TODO: actually send event to runner-tracking.
                 System.out.println(event.toString());
+                for(DisplayedImage report : event.displayedImages()) {
+                    RestClient.ResponseSpec res = spec.header("pictureID", String.valueOf(report.pictureID()),
+                            "runnerID", String.valueOf(report.runnerID()),
+                            "userID", report.userID(),
+                            "checkpointID", String.valueOf(report.checkpointID())).retrieve();
+                    ResponseEntity<String> entity = res.toEntity(String.class);
+                    if (!entity.getStatusCode().is2xxSuccessful()) {
+                        System.err.println("runner tracker returned non successful code! \n" + entity.getBody());
+                    }
+                }
             } catch (InterruptedException e) {
                 System.err.println("Listener Thread interrupted! \n" + e.getMessage());
             }
@@ -216,12 +228,6 @@ public class ScreenManager implements WebSocketConfigurer {
         Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
         DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
         return result;
-    }
-
-
-    @PostMapping("/event")
-    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @RequestHeader String runnerID, @RequestHeader int checkpointID ) {
-        return null;
     }
 
 
