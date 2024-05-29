@@ -152,7 +152,7 @@ public class ScreenManager implements WebSocketConfigurer {
         }
         DBPicture image = results.get(0);
         if (image == null) {
-            return "image found associated with runner was null!"
+            return "image found associated with runner was null!";
         }
         // TODO: screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(image); // Sends image to checkpoint
         try {
