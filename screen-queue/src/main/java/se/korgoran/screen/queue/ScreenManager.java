@@ -79,7 +79,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
         if(images == null || images.isEmpty())
         {
-            System.err.println("No default images were found, system will not be rolling rng for sponsor images even if the variable was set.");
+            System.out.println("No default images were found, system will not be rolling rng for sponsor images even if the variable was set.");
             return 0;
         }
 
@@ -115,9 +115,18 @@ public class ScreenManager implements WebSocketConfigurer {
         ImageDisplayReport event;
         try {
             event = displayedQueue.take();
+            // actually send event to runner-tracking.
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @RequestMapping("/reloadImages")
+    public String reloadImages(Model model)
+    {
+        int result = getDefaultImages();
+        model.addAttribute("message", "Reloaded " + result + " default images");
+        return "upload";
     }
 
     @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
