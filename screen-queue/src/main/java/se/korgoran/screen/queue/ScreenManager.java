@@ -171,7 +171,7 @@ public class ScreenManager implements WebSocketConfigurer {
         try {
             ImageSelector manager = checkpointHandlers.get(Integer.parseInt(checkpointID));
             manager.addCandidate(image.getRunnerID(), image);
-            new Notification(runnerID).send();
+            new Notification(runnerID,checkpointID,String.valueOf(image.getPictureID()),image.getUserID()).send();
         }
         catch (NumberFormatException e) {
             return "Invalid checkpoint ID";
