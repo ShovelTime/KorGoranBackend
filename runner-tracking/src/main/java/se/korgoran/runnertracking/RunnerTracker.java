@@ -107,6 +107,28 @@ public class RunnerTracker implements WebSocketConfigurer {
         }
     }
 
+    @PostMapping("/displayed")
+    public ResponseEntity<Void> imageDisplayed(@RequestHeader int runnerID,
+                                                 @RequestHeader int checkpointID,
+                                                 @RequestHeader long pictureID,
+                                                 @RequestHeader String userID,
+                                                 @RequestHeader("Authorization") String token) {
+        if(!verifyToken(token))
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+
+        Notification message = new Notification(String.valueOf(runnerID), String.valueOf(checkpointID), String.valueOf(pictureID), userID);
+        if(message.send())
+        {
+            System.out.println("Runner display update sent!");
+        }
+        else
+        {
+            System.err.println("failed to send Runner display update!");
+        }
+
+        return ResponseEntity.ok().build();
+
+    }
     // Mock Runner passing a checkpoint
     @PostMapping("/mock")
     public String sendData(@RequestParam Integer runnerID, @RequestParam Integer checkpointID, Model model) throws IOException {
