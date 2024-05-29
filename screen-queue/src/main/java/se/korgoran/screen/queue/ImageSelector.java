@@ -97,8 +97,11 @@ public class ImageSelector extends Thread {
                     }
                 }
             }
-            ImageDisplayReport report = new ImageDisplayReport(displayReport);
-            displayEventQueue.offer(report);
+            if(!displayReport.isEmpty())
+            {
+                ImageDisplayReport report = new ImageDisplayReport(displayReport);
+                displayEventQueue.offer(report);
+            }
 
             runnerList.clear();
             candidateRunners.clear();
