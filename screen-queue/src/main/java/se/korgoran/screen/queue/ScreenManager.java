@@ -394,11 +394,13 @@ public class ScreenManager implements WebSocketConfigurer {
 
 
     @PostMapping(value = "/uploadImage", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
-    public @ResponseBody void uploadImage(@RequestPart String userID, @RequestPart String runnerID, @RequestPart MultipartFile image) throws IOException {
+    public String uploadImage(Model model, @RequestPart String userID, @RequestPart String runnerID, @RequestPart MultipartFile image) throws IOException {
 
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, image.getBytes(), image.getContentType());
         pictureRepository.save(picture);
         latestPicture = picture;
+        model.addAttribute("message", "Image from " + userID + " to runner " + runnerID + " was sent successfully!");
+        return "upload";
     }
 
     public String verifyUser(String userID) throws InvalidObjectException {
