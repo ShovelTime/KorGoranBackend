@@ -1,10 +1,13 @@
 package se.korgoran.helper;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.NamedQuery;
 
 
 @Entity
 @IdClass(DBPictureIdentifier.class)
+@NamedQuery(name = "DBPicture.findPicturesWithRunnerFromUsers",
+query =  "select pic from DBPicture pic where pic.runnerID = ?1 and pic.userID in ?2")
 public class DBPicture {
 
 

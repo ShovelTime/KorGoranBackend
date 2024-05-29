@@ -11,6 +11,11 @@ public class DBPictureIdentifier implements Serializable {
         this.runnerID = runnerID;
         this.userID = userID;
     }
+    public DBPictureIdentifier(Long pictureID ,Integer runnerID, String userID) {
+        this.pictureID = pictureID;
+        this.runnerID = runnerID;
+        this.userID = userID;
+    }
 
     public DBPictureIdentifier() {
 
