@@ -151,7 +151,7 @@ public class ScreenManager implements WebSocketConfigurer {
     @PostMapping("/event")
     public ResponseEntity<String> triggerRunnerUpdate(@RequestHeader int runnerID, @RequestHeader int checkpointID, @RequestHeader("Authorization") String token)
     {
-        if(token.equals(env.getProperty("AUTH_KEY")))
+        if(!token.equals(env.getProperty("AUTH_KEY")))
             return ResponseEntity.status(403).build();
         Set<String> users = trackedRunners.get(runnerID);
         if(users == null || users.isEmpty())
