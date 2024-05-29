@@ -13,5 +13,10 @@
     <input type="file" id="file" name="image" accept="image/*">
     <input type="submit">
 </form>
+
+<button type="button" th:onclick="|window.location.href='/screen/reloadImages'|"> Reload Default Images</button>
+
+<p th:if="${message}" th:text="${message}"></p>
+
 </body>
 </html>

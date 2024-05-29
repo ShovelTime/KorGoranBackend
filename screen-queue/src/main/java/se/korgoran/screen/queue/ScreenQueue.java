@@ -10,11 +10,16 @@ import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.ServletContextAware;
 
+import java.util.concurrent.Executor;
 @Configuration
 @SpringBootApplication
+@EnableAsync
 public class ScreenQueue extends SpringBootServletInitializer implements ServletContextAware {
     private static ServletContext context;
     public static void main(String[] args) {
@@ -49,4 +54,15 @@ public class ScreenQueue extends SpringBootServletInitializer implements Servlet
         ScreenQueue.context = context;
 
     }
+    @Bean
+    public Executor taskExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(ScreenManager.CHECKPOINT_COUNT);
+        executor.setMaxPoolSize(ScreenManager.CHECKPOINT_COUNT * 3);
+        executor.setQueueCapacity(500);
+        executor.setThreadNamePrefix("ImageUpdate-");
+        executor.initialize();
+        return executor;
+    }
+
 }

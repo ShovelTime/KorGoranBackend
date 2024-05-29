@@ -6,7 +6,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
+import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -32,6 +34,8 @@ import se.korgoran.helper.UserRepository;
 import java.io.IOException;
 import java.io.InvalidObjectException;
 import java.util.*;
+import java.util.List;
+import java.util.concurrent.LinkedBlockingQueue;
 
 @EnableJpaRepositories(basePackages = "se.korgoran.helper")
 @EntityScan(basePackages = "se.korgoran.helper")
@@ -41,26 +45,100 @@ import java.util.*;
 @Controller
 public class ScreenManager implements WebSocketConfigurer {
 
+    public static final int CHECKPOINT_COUNT = 4;
+
     @Autowired
     private PictureRepository pictureRepository;
-
     @Autowired
     private UserRepository userRepository;
-
     @Autowired
     private Environment env;
+
     private DBPicture latestPicture;
-    private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
-    private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>();
-    private HashMap<Integer, HashSet<String>> trackedRunners = new HashMap<>();
+    //private ImageSelector[] checkpointSelectors = new ImageSelector[CHECKPOINT_COUNT];
+    //private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
+    //private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>(); // checkpointID, List<Connections>
+    private final LinkedBlockingQueue<ImageDisplayReport> displayedQueue = new LinkedBlockingQueue<>();
+    private final HashMap<Integer, ImageSelector> checkpointHandlers = new HashMap<>(CHECKPOINT_COUNT); //checkpointID, Connections managers
+    private final HashMap<Integer, HashSet<String>> trackedRunners = new HashMap<>(); //runnerID, userID,     different from runner-tracking's list as this only tracks pictures
 
     @Autowired
     private RestTemplate restTemplate;
+
+    @EventListener(ApplicationStartedEvent.class)
+    public void start()
+    {
+        int amountImported = getDefaultImages();
+        startThreads(amountImported);
+    }
+
+    private int getDefaultImages()
+    {
+        Example<DBPicture> defaultMatcher = Example.of(new DBPicture(-1, "DEFAULT"), ExampleMatcher.matchingAll());
+        List<DBPicture> images = pictureRepository.findAll(defaultMatcher);
+
+        if(images == null || images.isEmpty())
+        {
+            System.out.println("No default images were found, system will not be rolling rng for sponsor images even if the variable was set.");
+            return 0;
+        }
+
+        ImageSelector.setDefaultImages(images);
+
+        System.out.println(images.size() + " Default images imported from database ");
+        return images.size();
+
+    }
+
+    private void startThreads(int defaultImages)
+    {
+        //no point in rolling for sponsors if nothing got imported
+        boolean sponsorRNG = defaultImages == 0 ? false : Boolean.parseBoolean(env.getProperty("RANDOM_SPONSOR"));
+
+        Thread listenerThread = new Thread(this::listenForImageDisplays);
+
+        for (int i = 1; i <= CHECKPOINT_COUNT; i++) {
+
+            ImageSelector manager = new ImageSelector(displayedQueue, i, sponsorRNG);
+            checkpointHandlers.put(i, manager);
+            manager.start();
+            System.out.println("Checkpoint Thread " + i + " started.");
+        }
+
+        listenerThread.start();
+        System.out.println("Listener Thread started.");
+    }
+
+    //ONLY EXECUTE OUTSIDE OF MAIN THREAD!
+    private void listenForImageDisplays()
+    {
+        while(true)
+        {
+            ImageDisplayReport event;
+            try {
+                event = displayedQueue.take();
+                // TODO: actually send event to runner-tracking.
+                System.out.println(event.toString());
+            } catch (InterruptedException e) {
+                System.err.println("Listener Thread interrupted! \n" + e.getMessage());
+            }
+        }
+
+    }
+
+    @RequestMapping("/reloadImages")
+    public String reloadImages(Model model)
+    {
+        int result = getDefaultImages();
+        model.addAttribute("message", "Reloaded " + result + " default images");
+        return "upload";
+    }
 
     @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @ResponseBody
     public String displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
         // Get the first image associated with the runner
+
         List<DBPicture> results;
         try {
             Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
@@ -74,19 +152,17 @@ public class ScreenManager implements WebSocketConfigurer {
             return "No images found with this associated runner!";
         }
         DBPicture image = results.get(0);
-        if(screenCheckpointConnection.containsKey(Integer.parseInt(checkpointID)))
-        {
-            List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.get(Integer.parseInt(checkpointID));
-            if(list == null || list.isEmpty())
-            {
-                return "No screens currently connected at selected checkpoint!";
-            }
-            list.get(0).send(image);
+        if (image == null) {
+            return "image found associated with runner was null!";
         }
-        else {
-            return "Checkpoint is currently not registered!";
+        // TODO: screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(image); // Sends image to checkpoint
+        try {
+            ImageSelector manager = checkpointHandlers.get(Integer.parseInt(checkpointID));
+            manager.addCandidate(image.getRunnerID(), image);
         }
-         // Sends image to checkpoint
+        catch (NumberFormatException e) {
+            return "Invalid checkpoint ID";
+        }
 
         return image.getUserID();
     }
@@ -115,45 +191,36 @@ public class ScreenManager implements WebSocketConfigurer {
         return latestPicture;
     }
 
-    public int registerScreenConnection(ScreenQueueWebsocketHandler conn, int checkpointNumber) {
-        if (!screenConnections.contains(conn)) {
-            List<ScreenQueueWebsocketHandler> connections = screenCheckpointConnection.getOrDefault(checkpointNumber, new ArrayList<>());
-            connections.add(conn);
-            screenCheckpointConnection.putIfAbsent(checkpointNumber, connections);
-            screenConnections.add(conn);
-        }
-        return screenConnections.indexOf(conn);
+    public ImageSelector registerScreenConnection(ScreenQueueWebsocketHandler conn, int checkpointNumber) {
+        ImageSelector checkpointManager = checkpointHandlers.get(checkpointNumber);
+        checkpointManager.registerScreen(conn);
+        return checkpointManager;
     }
 
-    public void swapCheckpointRegistration(ScreenQueueWebsocketHandler conn, int oldCheckpoint, int newCheckpoint) {
-        List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.get(oldCheckpoint);
-        if (list == null) throw new NoSuchElementException();
-        list.remove(conn);
-        List<ScreenQueueWebsocketHandler> newList = screenCheckpointConnection.getOrDefault(newCheckpoint, new ArrayList<>());
-        newList.add(conn);
-        screenCheckpointConnection.putIfAbsent(newCheckpoint, newList);
-
+    public ImageSelector swapCheckpointRegistration(ScreenQueueWebsocketHandler conn, int oldCheckpoint, int newCheckpoint) {
+        ImageSelector checkpointManager = checkpointHandlers.get(oldCheckpoint);
+        checkpointManager.removeScreen(conn);
+        checkpointManager = checkpointHandlers.get(newCheckpoint);
+        checkpointManager.registerScreen(conn);
+        return checkpointManager;
     }
 
     @NonNull
     public void removeScreen(ScreenQueueWebsocketHandler conn, int checkpoint) {
-        screenConnections.remove(conn);
-        List<ScreenQueueWebsocketHandler> list = screenCheckpointConnection.getOrDefault(checkpoint, new ArrayList<>());
-        list.remove(conn);
+        ImageSelector checkpointManager = checkpointHandlers.get(checkpoint);
+        checkpointManager.removeScreen(conn);
+    }
+
+    public DBPicture getImageFromDatabase(DBPicture matcherPattern) {
+        Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
+        DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
+        return result;
     }
 
 
-    @PostMapping("/runner/{runnerId}")
-    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @PathVariable String runnerId) {
-        if (!authToken.equals(env.getProperty("AUTH_KEY"))) {
-            return new ResponseEntity<>(HttpStatus.FORBIDDEN);
-        }
-
-        JSONObject returnObject = new JSONObject();
-        returnObject.put(runnerId, runnerId);
-        //UserID required here
-        returnObject.put("displayed", true);
-        return ResponseEntity.ok(returnObject.toString());
+    @PostMapping("/event")
+    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @RequestHeader String runnerID, @RequestHeader int checkpointID ) {
+        return null;
     }
 
 
@@ -257,11 +324,7 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
 
-    public DBPicture getImageFromDatabase(DBPicture matcherPattern) {
-        Example<DBPicture> matcher = Example.of(matcherPattern, ExampleMatcher.matchingAny());
-        DBPicture result = pictureRepository.findOne(matcher).orElseThrow();
-        return result;
-    }
+
 
 
     @GetMapping("/")
@@ -331,28 +394,19 @@ public class ScreenManager implements WebSocketConfigurer {
 
 
     @PostMapping(value = "/uploadImage", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
-    public @ResponseBody void uploadImage(@RequestPart String userID, @RequestPart String runnerID, @RequestPart MultipartFile image) throws IOException {
+    public String uploadImage(Model model, @RequestPart String userID, @RequestPart String runnerID, @RequestPart MultipartFile image) throws IOException {
 
         DBPicture picture = new DBPicture(Integer.parseInt(runnerID), userID, image.getBytes(), image.getContentType());
         pictureRepository.save(picture);
         latestPicture = picture;
+        model.addAttribute("message", "Image from " + userID + " to runner " + runnerID + " was sent successfully!");
+        return "upload";
     }
 
     public String verifyUser(String userID) throws InvalidObjectException {
 
         var user = userRepository.findById(userID);
         return user.isPresent() ? user.get().getUserId() : null;
-        /*
-        RestClient defaultClient = RestClient.builder()
-                .defaultHeader("Authorization", env.getProperty("AUTH_KEY"))
-                .build();
-
-        RestClient.RequestHeadersUriSpec spec = defaultClient.get();
-        spec.uri("http://localhost/db/users/{id}", userID);
-        RestClient.ResponseSpec result = spec.retrieve();
-        if(!result.toBodilessEntity().getStatusCode().is2xxSuccessful()) return null;
-        return userID;
-        */
 
 
     }
