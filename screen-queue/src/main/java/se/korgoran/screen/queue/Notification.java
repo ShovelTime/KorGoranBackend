@@ -33,7 +33,7 @@ public class Notification {
                         .setTitle("Korgoran Runner")
                         .setBody("Runner " + runnerId + " had image " + pictureID + " displayed at checkpoint " + checkpointID + ".")
                         .build())
-                .setTopic(runnerId + "/" + userID)
+                .setTopic(runnerId + "-" + userID)
                 .build();
         // Send a message to the devices subscribed to the provided topic.
         try {
