@@ -72,6 +72,11 @@
             <scope>compile</scope>
         </dependency>
         <dependency>
+            <groupId>com.google.firebase</groupId>
+            <artifactId>firebase-admin</artifactId>
+            <version>9.2.0</version>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
         </dependency>
@@ -107,6 +112,5 @@
         <maven.compiler.target>21</maven.compiler.target>
         <spring-boot.build-image.imageName>se.korgoran/runner/tracking</spring-boot.build-image.imageName>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <database.password>${env.DB_PWD}</database.password>
     </properties>
 </project>
