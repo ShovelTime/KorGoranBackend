@@ -10,7 +10,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 public class ImageSelector extends Thread {
 
     public static final int DEFAULT_IMAGES_STARTING_AMOUNT = 5;
-    public static final int SECONDS_DELAY = 4;
+    public static final int SECONDS_DELAY = 5;
     public static final int RNG_FACTOR = 10; //range of value to generate for Sponsor RNG, 10=10%, 2 = 50%....
     private static final ArrayList<DBPicture> defaultImages = new ArrayList<>(DEFAULT_IMAGES_STARTING_AMOUNT);
 
@@ -37,6 +37,7 @@ public class ImageSelector extends Thread {
 
     public static synchronized void setDefaultImages(List<DBPicture> images)
     {
+        defaultImages.clear();
         defaultImages.addAll(images);
     }
 
@@ -61,10 +62,10 @@ public class ImageSelector extends Thread {
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println("Image selector " + checkpointID + " running iteration");
+            //System.out.println("Image selector " + checkpointID + " running iteration");
             if(getScreenCount() < 1) continue;
             DBPicture[] selected = selectImages();
-            if(selected == null) continue; // rip to last screen
+            if(selected == null || selected.length == 0) continue; // rip
 
             List<DisplayedImage> displayReport = new ArrayList<>(selected.length);
 
@@ -81,6 +82,10 @@ public class ImageSelector extends Thread {
                             displayReport.add(new DisplayedImage(checkpointID, picture));
                         }
                     }
+                    catch (NullPointerException e) // only place this could happen is at picture, even though this should normally happen
+                    {
+                        System.err.println("Null pointer at Selector " + checkpointID + " !\n" + e.getMessage());
+                    }
                     catch (IOException e)
                     {
                         System.err.println("Websocket session encountered an IO problem! \n " + e.getMessage());
@@ -94,6 +99,9 @@ public class ImageSelector extends Thread {
             }
             ImageDisplayReport report = new ImageDisplayReport(displayReport);
             displayEventQueue.offer(report);
+
+            runnerList.clear();
+            candidateRunners.clear();
 
             /*
             int candidateAmount = getCandidateAmount();
@@ -236,6 +244,7 @@ public class ImageSelector extends Thread {
 
     public void addCandidate(int runnerId, DBPicture image)
     {
+        System.out.println("candidate added at Selector " + checkpointID + " for runner " + runnerId);
         List<DBPicture> result;
         synchronized (this.candidateRunners) {
             List<DBPicture> list = candidateRunners.getOrDefault(runnerId, new ArrayList<>());
