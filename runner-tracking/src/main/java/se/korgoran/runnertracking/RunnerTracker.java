@@ -160,6 +160,11 @@ public class RunnerTracker implements WebSocketConfigurer {
         triggerRunnerUpdate(runner);
         //triggerScreenUpdate(runner);
         addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
+//        if(new Notification(runner.getName()).send()) {
+//            model.addAttribute("message", "Notification sent");
+//        } else {
+//            model.addAttribute("message", "Notification failed");
+//        }
         return "mock-runner";
     }
 
@@ -172,7 +177,7 @@ public class RunnerTracker implements WebSocketConfigurer {
 
         for (String userId : users) {
             RunnerMessageWebsocketHandler messageWebsocketHandler = webSocketConnections.get(userId);
-            if (messageWebsocketHandler != null) continue; // maybe add to a queue for when they connect?
+            if (messageWebsocketHandler == null) continue; // maybe add to a queue for when they connect?
 
             messageWebsocketHandler.send(new RunnerUpdate(runner));
         }
