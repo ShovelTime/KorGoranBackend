@@ -135,13 +135,24 @@ public class ScreenManager implements WebSocketConfigurer {
 
     @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})
     @ResponseBody
-    public ResponseEntity<String> displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
+    public String displayImage(@RequestPart String runnerID, @RequestPart String checkpointID) throws IOException {
         // Get the first image associated with the runner
-        Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAll());
-        List<DBPicture> results = pictureRepository.findAll(matcher);
+
+        List<DBPicture> results;
+        try {
+            Example<DBPicture> matcher = Example.of(new DBPicture(Integer.parseInt(runnerID)), ExampleMatcher.matchingAny());
+            results = pictureRepository.findAll(matcher);
+        }
+        catch(Exception e)
+        {
+            return e.getMessage();
+        }
+        if(results == null || results.isEmpty()) {
+            return "No images found with this associated runner!";
+        }
         DBPicture image = results.get(0);
         if (image == null) {
-            return ResponseEntity.badRequest().body("No image associated with runner");
+            return "image found associated with runner was null!"
         }
         // TODO: screenCheckpointConnection.get(Integer.parseInt(checkpointID)).get(0).send(image); // Sends image to checkpoint
         try {
@@ -149,16 +160,19 @@ public class ScreenManager implements WebSocketConfigurer {
             manager.addCandidate(image.getRunnerID(), image);
         }
         catch (NumberFormatException e) {
-            return ResponseEntity.badRequest().body("Invalid checkpoint ID");
+            return "Invalid checkpoint ID";
         }
 
-        return ResponseEntity.ok(image.getUserID());
+        return image.getUserID();
     }
 
+    /*
     @GetMapping("/mock")
     public String mock() {
         return "mock-runner";
     }
+
+    */
 
 
     @Override
@@ -171,7 +185,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     public DBPicture getLatestPicture() {
         if (latestPicture == null) {
-            latestPicture = this.getImageFromDatabase(new DBPicture()); // whatever the default staring image should be
+            latestPicture = this.getImageFromDatabase(new DBPicture(4)); // whatever the default staring image should be
         }
         return latestPicture;
     }
