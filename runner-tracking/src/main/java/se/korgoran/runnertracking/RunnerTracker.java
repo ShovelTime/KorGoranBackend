@@ -108,9 +108,9 @@ public class RunnerTracker implements WebSocketConfigurer {
     }
 
     @PostMapping("/displayed")
-    public ResponseEntity<Void> imageDisplayed(@RequestHeader int runnerID,
-                                                 @RequestHeader int checkpointID,
-                                                 @RequestHeader long pictureID,
+    public ResponseEntity<Void> imageDisplayed(@RequestHeader String runnerID,
+                                                 @RequestHeader String checkpointID,
+                                                 @RequestHeader String pictureID,
                                                  @RequestHeader String userID,
                                                  @RequestHeader("Authorization") String token) {
         if(!verifyToken(token))
