@@ -116,15 +116,15 @@ public class RunnerTracker implements WebSocketConfigurer {
         if(!verifyToken(token))
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 
-        Notification message = new Notification(String.valueOf(runnerID), String.valueOf(checkpointID), String.valueOf(pictureID), userID);
-        if(message.send())
-        {
-            System.out.println("Runner display update sent!");
-        }
-        else
-        {
-            System.err.println("failed to send Runner display update!");
-        }
+//        Notification message = new Notification(String.valueOf(runnerID), String.valueOf(checkpointID), String.valueOf(pictureID), userID);
+//        if(message.send())
+//        {
+//            System.out.println("Runner display update sent!");
+//        }
+//        else
+//        {
+//            System.err.println("failed to send Runner display update!");
+//        }
 
         return ResponseEntity.ok().build();
 
