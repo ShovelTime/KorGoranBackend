@@ -118,6 +118,7 @@ public class ScreenManager implements WebSocketConfigurer {
             try {
                 event = displayedQueue.take();
                 // TODO: actually send event to runner-tracking.
+                System.out.println(event.toString());
             } catch (InterruptedException e) {
                 System.err.println("Listener Thread interrupted! \n" + e.getMessage());
             }
