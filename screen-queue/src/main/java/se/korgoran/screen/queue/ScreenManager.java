@@ -82,6 +82,7 @@ public class ScreenManager implements WebSocketConfigurer {
                 return "No screens currently connected at selected checkpoint!";
             }
             list.get(0).send(image);
+            new Notification(runnerID).send();
         }
         else {
             return "Checkpoint is currently not registered!";
