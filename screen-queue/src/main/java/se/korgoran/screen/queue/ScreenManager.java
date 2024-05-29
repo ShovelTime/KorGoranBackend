@@ -112,13 +112,17 @@ public class ScreenManager implements WebSocketConfigurer {
     //ONLY EXECUTE OUTSIDE OF MAIN THREAD!
     private void listenForImageDisplays()
     {
-        ImageDisplayReport event;
-        try {
-            event = displayedQueue.take();
-            // actually send event to runner-tracking.
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+        while(true)
+        {
+            ImageDisplayReport event;
+            try {
+                event = displayedQueue.take();
+                // TODO: actually send event to runner-tracking.
+            } catch (InterruptedException e) {
+                System.err.println("Listener Thread interrupted! \n" + e.getMessage());
+            }
         }
+
     }
 
     @RequestMapping("/reloadImages")
