@@ -254,12 +254,6 @@ public class ScreenManager implements WebSocketConfigurer {
     }
 
 
-    @PostMapping("/event")
-    public ResponseEntity<String> triggerRunner(@RequestHeader("Authorization") String authToken, @RequestHeader String runnerID, @RequestHeader int checkpointID ) {
-        return null;
-    }
-
-
     @GetMapping("/{checkpointID}")
     public String serveImage(HttpServletResponse response, @PathVariable int checkpointID, Model model) throws IOException {
         if (checkpointID < 0) {
@@ -400,7 +394,7 @@ public class ScreenManager implements WebSocketConfigurer {
 
     private ResponseEntity<String> runnerTrackerAddTrack(Integer runnerID, String userID) {
         RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        RestClient.ResponseSpec response = client.post().uri("http://localhost:8080/tracking/track/pretrack")
+        RestClient.ResponseSpec response = client.post().uri("http://localhost:8080/track/pretrack")
                 .header("userID", userID)
                 .header("runnerID", runnerID.toString())
                 .retrieve();
