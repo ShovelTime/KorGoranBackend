@@ -2,6 +2,7 @@ package se.korgoran.screen.queue;
 
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.apache.catalina.connector.Response;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,12 +28,11 @@ import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 import org.springframework.web.socket.handler.PerConnectionWebSocketHandler;
-import se.korgoran.helper.DBPicture;
-import se.korgoran.helper.PictureRepository;
-import se.korgoran.helper.UserRepository;
+import se.korgoran.helper.*;
 
 import java.io.IOException;
 import java.io.InvalidObjectException;
+import java.net.http.HttpClient;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -55,9 +55,6 @@ public class ScreenManager implements WebSocketConfigurer {
     private Environment env;
 
     private DBPicture latestPicture;
-    //private ImageSelector[] checkpointSelectors = new ImageSelector[CHECKPOINT_COUNT];
-    //private ArrayList<ScreenQueueWebsocketHandler> screenConnections = new ArrayList<>();
-    //private HashMap<Integer, List<ScreenQueueWebsocketHandler>> screenCheckpointConnection = new HashMap<>(); // checkpointID, List<Connections>
     private final LinkedBlockingQueue<ImageDisplayReport> displayedQueue = new LinkedBlockingQueue<>();
     private final HashMap<Integer, ImageSelector> checkpointHandlers = new HashMap<>(CHECKPOINT_COUNT); //checkpointID, Connections managers
     private final HashMap<Integer, HashSet<String>> trackedRunners = new HashMap<>(); //runnerID, userID,     different from runner-tracking's list as this only tracks pictures
@@ -112,6 +109,9 @@ public class ScreenManager implements WebSocketConfigurer {
     //ONLY EXECUTE OUTSIDE OF MAIN THREAD!
     private void listenForImageDisplays()
     {
+        RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
+        RestClient.RequestBodySpec spec = client.post().uri("http://localhost:8080/track/displayed");
+
         while(true)
         {
             ImageDisplayReport event;
@@ -119,6 +119,20 @@ public class ScreenManager implements WebSocketConfigurer {
                 event = displayedQueue.take();
                 // TODO: actually send event to runner-tracking.
                 System.out.println(event.toString());
+                for(DisplayedImage report : event.displayedImages())
+                {
+                    RestClient.ResponseSpec res = spec.header("pictureID", String.valueOf(report.pictureID()),
+                            "runnerID", String.valueOf(report.runnerID()),
+                            "userID", report.userID(),
+                            "checkpointID", String.valueOf(report.checkpointID())).retrieve();
+                    ResponseEntity<String> entity = res.toEntity(String.class);
+                    if(!entity.getStatusCode().is2xxSuccessful())
+                    {
+                        System.err.println("runner tracker returned non successful code! \n" + entity.getBody());
+                    }
+                    pictureRepository.deleteById(new DBPictureIdentifier(report.pictureID(), report.runnerID(), report.userID()));
+                }
+
             } catch (InterruptedException e) {
                 System.err.println("Listener Thread interrupted! \n" + e.getMessage());
             }
@@ -132,6 +146,28 @@ public class ScreenManager implements WebSocketConfigurer {
         int result = getDefaultImages();
         model.addAttribute("message", "Reloaded " + result + " default images");
         return "upload";
+    }
+
+    @PostMapping("/event")
+    public ResponseEntity<String> triggerRunnerUpdate(@RequestHeader int runnerID, @RequestHeader int checkpointID, @RequestHeader("Authorization") String token)
+    {
+        if(token.equals(env.getProperty("AUTH_KEY")))
+            return ResponseEntity.status(403).build();
+        Set<String> users = trackedRunners.get(runnerID);
+        if(users == null || users.isEmpty())
+        {
+            return ResponseEntity.status(404).body("No users are tracking this runner!");
+        }
+        List<DBPicture> pictures = pictureRepository.findPicturesWithRunnerFromUsers(runnerID, users);
+        if(pictures == null || pictures.isEmpty())
+        {
+            return ResponseEntity.status(404).body("No pictures are present for this runner!");
+        }
+        for(DBPicture picture : pictures)
+        {
+            checkpointHandlers.get(checkpointID).addCandidate(runnerID, picture);
+        }
+        return ResponseEntity.ok().body(users.stream().toString());
     }
 
     @PostMapping(value = "/mock", consumes = {MediaType.MULTIPART_FORM_DATA_VALUE})

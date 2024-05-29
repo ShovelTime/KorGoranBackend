@@ -129,7 +129,7 @@ public class RunnerTracker implements WebSocketConfigurer {
         }
 
 
-
+    /*
         String screenManagerURL = "http://localhost:8080/screenqueue/screen/mock"; // URL needs to be the actual server url later?
         MultiValueMap<String, Integer> params = new LinkedMultiValueMap<>();
         params.add("runnerID", runnerID);
@@ -153,12 +153,13 @@ public class RunnerTracker implements WebSocketConfigurer {
             addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
             return "mock-runner";
         }
+     */
         runner.setLastCheckpoint(checkpointID);
         runner.incrementSeenImages();
         runnerRepository.save(runner);
 
         triggerRunnerUpdate(runner);
-        //triggerScreenUpdate(runner);
+        triggerScreenUpdate(runner);
         addRunnersToPage(model); // Needs to re-add the list of runners before refreshing the page
         return "mock-runner";
     }
@@ -178,18 +179,55 @@ public class RunnerTracker implements WebSocketConfigurer {
         }
     }
 
-    private void triggerScreenUpdate(Runner runner) throws IOException, ExecutionControl.NotImplementedException {
-        throw new ExecutionControl.NotImplementedException("screen-queue can not currently handle this request!");
-        /*
+    private String triggerScreenUpdate(Runner runner) {
+
         RestClient client = RestClient.builder()
                 .defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
 
-        RestClient.ResponseSpec result = client.post().uri("http://localhost:8080/screenqueue/screen/event")
+        return client.post().uri("http://localhost:8080/screenqueue/screen/event")
                 .header("runnerID", runner.getName())
                 .header("checkpointID", runner.getLastCheckpoint().toString())
-                .retrieve();
+                .retrieve().toEntity(String.class).getBody();
 
-         */
+
+
+    }
+
+    @PostMapping("/displayed")
+    public ResponseEntity<String> imageDisplayed(@RequestHeader int runnerID,
+                                                 @RequestHeader int checkpointID,
+                                                 @RequestHeader long pictureID,
+                                                 @RequestHeader String userID,
+                                                 @RequestHeader("Authorization") String token)
+    {
+        if(!verifyToken(token))
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        Optional<Runner> runnerSearch = runnerRepository.findById(runnerID);
+        if(!runnerSearch.isPresent())
+        {
+            return ResponseEntity.status(404).body("Runner not in repository!");
+        }
+        Runner runner = runnerSearch.get();
+        Set<String> trackingUsers = registeredCallbacks.get(runner);
+
+        if(trackingUsers == null || trackingUsers.isEmpty() || !trackingUsers.contains(userID)) // runner is not being tracked, stop here
+            return ResponseEntity.status(404).body("Runner is not being tracked by user");
+
+        RunnerMessageWebsocketHandler messageWebsocketHandler = webSocketConnections.get(userID);
+        if(messageWebsocketHandler != null)
+        {
+            try {
+                messageWebsocketHandler.send(new ImageUpdate(pictureID,runnerID, checkpointID));
+            }
+            catch(IOException e)
+            {
+                System.out.println("attempted to send to dead connection \n" + e.getMessage());
+            }
+        }
+        return ResponseEntity.ok().build();
+
+
+
 
     }
 
