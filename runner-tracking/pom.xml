@@ -75,6 +75,10 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
     </dependencies>
     <build>
         <finalName>tracking</finalName>
@@ -103,5 +107,6 @@
         <maven.compiler.target>21</maven.compiler.target>
         <spring-boot.build-image.imageName>se.korgoran/runner/tracking</spring-boot.build-image.imageName>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <database.password>${env.DB_PWD}</database.password>
     </properties>
 </project>
