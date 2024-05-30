@@ -166,7 +166,9 @@ public class ScreenManager implements WebSocketConfigurer {
         if(results == null || results.isEmpty()) {
             return "No images found with this associated runner!";
         }
-        DBPicture image = results.get(0);
+        Random rnd = new Random();
+        int i = rnd.nextInt(results.size());
+        DBPicture image = results.get(i);
         if (image == null) {
             return "image found associated with runner was null!";
         }
