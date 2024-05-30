@@ -112,8 +112,8 @@ public class ScreenManager implements WebSocketConfigurer {
     //ONLY EXECUTE OUTSIDE OF MAIN THREAD!
     private void listenForImageDisplays()
     {
-        RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
-        RestClient.RequestBodySpec spec = client.post().uri("http://localhost:8080/tracking/track/displayed");
+        //RestClient client = RestClient.builder().defaultHeader("Authorization", env.getProperty("AUTH_KEY")).build();
+        //RestClient.RequestBodySpec spec = client.post().uri("http://localhost:8080/tracking/track/displayed");
         while(true)
         {
             ImageDisplayReport event;
@@ -122,6 +122,7 @@ public class ScreenManager implements WebSocketConfigurer {
                 // TODO: actually send event to runner-tracking.
                 System.out.println(event.toString());
                 for(DisplayedImage report : event.displayedImages()) {
+                    /*
                     RestClient.ResponseSpec res = spec.header("pictureID", String.valueOf(report.pictureID()),
                             "runnerID", String.valueOf(report.runnerID()),
                             "userID", report.userID(),
@@ -130,6 +131,8 @@ public class ScreenManager implements WebSocketConfigurer {
                     if (!entity.getStatusCode().is2xxSuccessful()) {
                         System.err.println("runner tracker returned non successful code! \n" + entity.getBody());
                     }
+                    */
+                    new Notification(String.valueOf(report.runnerID()) ,String.valueOf(report.checkpointID()),String.valueOf(report.pictureID()), report.userID()).send();
                 }
             } catch (InterruptedException e) {
                 System.err.println("Listener Thread interrupted! \n" + e.getMessage());
@@ -171,7 +174,7 @@ public class ScreenManager implements WebSocketConfigurer {
         try {
             ImageSelector manager = checkpointHandlers.get(Integer.parseInt(checkpointID));
             manager.addCandidate(image.getRunnerID(), image);
-            new Notification(runnerID,checkpointID,String.valueOf(image.getPictureID()),image.getUserID()).send();
+           // new Notification(runnerID,checkpointID,String.valueOf(image.getPictureID()),image.getUserID()).send();
         }
         catch (NumberFormatException e) {
             return "Invalid checkpoint ID";
